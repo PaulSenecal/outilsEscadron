@@ -17,7 +17,7 @@ const L = vm.runInContext(`({ state, pelotonPour, titrePeloton, idPeloton, empty
   permisEtat, defaultReglesPermis, seanceChangements, echeances, diffFiche, journaliser, JOURNAL_MAX, statFormation, statutTaux,
   statusOf, reoBlocs, groupesPeloton, defaultChamps, SCHEMA, fusionner, ITER, forceMotDePasse, controleQualite, historiquePersonne,
   seuilAlerte, isoLocal, today, lireCartec, planCartec, appliquerCartec, escadronPropose, reoBlocs, lireUIR, planUIR, appliquerUIR,
-  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64 })`, ctx);
+  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS })`, ctx);
 
 let ok = 0, ko = 0;
 /* Fichier au format 1 (ancien) : données chiffrées directement par la clé dérivée du mot de passe */
@@ -869,6 +869,39 @@ await test("Adresses mail : catégorie de grade, contactables", () => {
   egal(L.annuaire(P, { cat: "sof", peloton: "P1" }).lignes.map(l => l.p.id), ["a"]);
   egal(L.annuaire(P, { escadron: "5ESC" }).lignes.map(l => l.p.id), ["b", "a", "f"]);
   egal(L.annuaire(P, { cat: "off" }).lignes.map(l => l.p.id), ["g"]);
+});
+
+await test("Jours d'activité : période, saisie, comptes, fusion, partie d'un chef", () => {
+  egal(L.joursPeriode("2026-02-27", "2026-03-02"), ["2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02"]);
+  egal(L.joursPeriode("2026-03-02", "2026-03-01"), ["2026-03-01", "2026-03-02"], "bornes inversées");
+  egal(L.joursPeriode("2026-03-02", ""), ["2026-03-02"], "fin vide = un jour");
+  egal(L.joursPeriode("2026-01-01", "2027-06-01"), [], "plus d'un an : refusé");
+  egal(L.plusJours("2026-12-31", 1), "2027-01-01");
+  const a = { id: "a", v: { escadron: "5ESC", peloton: "P1" } }, b = { id: "b", v: { escadron: "5ESC", peloton: "P2" } };
+  egal(L.appliquerJours([a, b], ["2026-03-14", "2026-03-15"], "ter"), 4);
+  egal(L.appliquerJours([a], ["2026-03-14"], "ter"), 0, "déjà saisi");
+  egal(L.appliquerJours([a], ["2026-03-14", "2025-12-31"], "ins"), 2);
+  egal(a.j, { "2026-03-14": "ins", "2026-03-15": "ter", "2025-12-31": "ins" });
+  const c = L.compterJours(a, 2026);
+  egal([c.total, c.parType, c.parMois[2]], [2, { ins: 1, ter: 1 }, 2]);
+  egal(L.anneesJours([a, b]).slice(-1)[0], 2025);
+  egal(L.appliquerJours([b], ["2026-03-14", "2026-03-15", "2026-03-16"], ""), 2, "effacer");
+  egal("j" in b, false, "plus aucun jour : propriété retirée");
+  // normalize garde les jours ; decouper les range avec la fiche (partie du peloton)
+  const d = L.normalize({ ...L.emptyData("t"), personnes: [a, b] });
+  egal(d.personnes[0].j["2026-03-15"], "ter");
+  d.meta.acces = [{ id: "x", escadron: "5ESC", peloton: "P1", cle: "", env: {} }];
+  const { reste, parts } = L.decouper(d);
+  egal(parts.x.personnes[0].j["2026-03-15"], "ter"); egal(reste.personnes.map(p => p.id), ["b"]);
+  // Fusion jour par jour
+  egal(L.fusionJours({ d1: "ter" }, { d1: "ter", d2: "ins" }, { d3: "mis" }), { j: { d2: "ins", d3: "mis" }, repris: 1 }, "ajout de l'autre gardé, mon effacement gardé");
+  const A = L.normalize({ ...L.emptyData("t"), personnes: [{ id: "a", v: { nom: "A" }, j: { "2026-01-10": "ter" } }] });
+  const B = JSON.parse(JSON.stringify(A)); B.personnes[0].j["2026-01-11"] = "ins"; B.personnes[0].v.grade = "MDL";
+  const C = JSON.parse(JSON.stringify(A)); C.personnes[0].j["2026-01-12"] = "mis";
+  const f = L.fusionner(A, B, C);
+  egal(f.conflits.length, 0);
+  egal(f.data.personnes[0].j, { "2026-01-10": "ter", "2026-01-11": "ins", "2026-01-12": "mis" });
+  egal(f.data.personnes[0].v.grade, "MDL");
 });
 
 console.log(`\n${ok} réussi(s), ${ko} échoué(s)`);

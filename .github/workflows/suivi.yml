@@ -1,0 +1,61 @@
+# Suivi du personnel : tests à chaque modification, puis étiquette + version publiée (release) suivi-vX.Y
+# quand une nouvelle VERSION arrive sur master. Le site lui-même reste publié par GitHub Pages.
+# Données fictives uniquement (démo et faux fichiers des tests) : aucune donnée réelle n'est dans le dépôt.
+name: Suivi – tests et versions
+
+on:
+  push:
+    branches: [master]
+    paths: ["suivi/**", ".github/workflows/suivi.yml", ".github/scripts/version-suivi.mjs"]
+  pull_request:
+    paths: ["suivi/**", ".github/workflows/suivi.yml", ".github/scripts/version-suivi.mjs"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suivi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # étiquettes suivi-v* pour comparer les versions
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version et nouveautés
+        run: node .github/scripts/version-suivi.mjs verifier
+      - name: Empreinte du script dans la CSP
+        run: node suivi/tests/csp.mjs --verifier
+      - name: Tests de logique
+        run: node suivi/tests/run.mjs
+      - name: Tests d'interface (Chrome headless)
+        run: node suivi/tests/ui.mjs
+
+  version:
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # créer l'étiquette et la version publiée
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Étiquette et version publiée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node .github/scripts/version-suivi.mjs version)
+          if git rev-parse -q --verify "refs/tags/suivi-v$v" >/dev/null; then
+            echo "suivi-v$v existe déjà : rien à publier."
+            exit 0
+          fi
+          node .github/scripts/version-suivi.mjs notes > "$RUNNER_TEMP/notes.md"
+          gh release create "suivi-v$v" --target "$GITHUB_SHA" --title "Suivi du personnel $v" --notes-file "$RUNNER_TEMP/notes.md"

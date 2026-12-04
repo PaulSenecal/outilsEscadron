@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Politique de sécurité : aucune requête réseau (sauf Google Fonts), seul le script de ce fichier peut s'exécuter
      (empreinte sha256 : après toute modification du script, lancer « node tests/csp.mjs » pour la mettre à jour). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+kvtruUTzrdw8D02bpyvhnd0ABN5zLzHDhwhGUhYjVQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y/OL5ufcYJuI6WY2WDvCFejARc9v86zoAfkfDt+U1sw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Suivi du personnel</title>
 <meta name="theme-color" content="#0B1629">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313233F'/%3E%3Cpath d='M32 9l18 7v13c0 12-8 21-18 26-10-5-18-14-18-26V16z' fill='none' stroke='%23C9A227' stroke-width='4'/%3E%3Ccircle cx='32' cy='27' r='6' fill='%23C9A227'/%3E%3Cpath d='M21 44c2-7 6-10 11-10s9 3 11 10' fill='%23C9A227'/%3E%3C/svg%3E">
@@ -127,7 +127,8 @@ a{color:var(--navy)}
 .lock-demo{padding:0 28px 24px;margin-top:-8px;text-align:center}
 .lock-demo .btn{width:100%;justify-content:center;border-style:dashed}
 .session-msg{margin:0;padding:10px 12px;background:var(--warn-bg);border-radius:6px;font-size:14px}
-.lecture-seule :is(#btn-add, #btn-seance, #btn-save, #btn-undo, #ls-save, #ls-del, #btn-del, #btn-archiver, #p-valider, [data-clic="#btn-add"], [data-clic="#btn-seance"], #btn-lot, #se-creer-wrap, [data-clic="#btn-import"], [data-act="add"], [data-act="import"], [data-restaurer], [data-purger]){display:none!important}
+.lecture-seule:not(.chef) :is(#btn-save, #btn-undo){display:none!important}
+.lecture-seule :is(#btn-add, #btn-seance, #ls-save, #ls-del, #btn-del, #btn-archiver, #p-valider, [data-clic="#btn-add"], [data-clic="#btn-seance"], #btn-lot, #se-creer-wrap, [data-clic="#btn-import"], [data-act="add"], [data-act="import"], [data-restaurer], [data-purger]){display:none!important}
 .demo-badge{background:var(--gold);color:var(--navy-2);font-weight:700;padding:1px 8px;border-radius:999px;font-size:12px}
 .acces-row{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .acces-row .etat{color:var(--muted);font-size:14px;flex:1}
@@ -370,6 +371,29 @@ legend .check{font-family:var(--cond);font-size:17px;font-weight:600;color:var(-
 .kpi .s{font-size:13px;color:var(--muted)}
 .kpi.k-ok{border-top-color:#2E8B57} .kpi.k-warn{border-top-color:#E3A21A} .kpi.k-bad{border-top-color:#C8372D}
 .legende{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+/* Jours d'activité : une frise par personne sur l'année (8 px par jour) */
+.jo-wrap{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:72vh}
+.jo-row{display:flex;min-width:max-content;border-bottom:1px solid var(--line)}
+.jo-nom{position:sticky;left:0;z-index:2;background:var(--surface);width:290px;flex:none;display:flex;align-items:center;gap:8px;padding:3px 10px;border-right:1px solid var(--line);font-size:14px;white-space:nowrap;overflow:hidden}
+.jo-row.z .jo-nom,.jo-row.z .jo-frise{background-color:#F7F9FB}
+.jo-nom .nomc{overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.jo-nom .nomc:hover{text-decoration:underline}
+.jo-nom .nomc span{color:var(--muted)}
+.jo-nom .gr{width:42px;flex:none;color:var(--muted);font-size:13px}
+.jo-nom .tot{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+.jo-frise{position:relative;flex:none;height:26px;display:flex}
+.jo-frise.cliquable{cursor:pointer}
+.jo-mois{flex:none;height:100%;border-left:1px solid #B8C2D0;background-image:repeating-linear-gradient(to right,transparent 0 7px,#EDF0F4 7px 8px)}
+.jo-frise i{position:absolute;top:5px;bottom:5px;width:7px;border-radius:2px}
+.jo-auj{position:absolute;top:0;bottom:0;width:2px;margin-left:3px;background:var(--gold);z-index:1;pointer-events:none}
+.jo-head{position:sticky;top:0;z-index:3}
+.jo-head .jo-nom,.jo-head .jo-frise{background:var(--navy);color:#fff;font-weight:600}
+.jo-head .jo-frise{height:30px}
+.jo-head .jo-mois{background:none;border-left-color:rgba(255,255,255,.3);font-family:var(--cond);font-size:15px;display:flex;align-items:center;padding-left:6px}
+.jo-grp{display:block;padding:6px 0;background:var(--info-bg);font-family:var(--cond);font-size:16px;font-weight:600;color:var(--navy);border-bottom:1px solid var(--line)}
+.jo-grp>span{position:sticky;left:10px;padding:0 10px}
+.jr-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px}
+.jr-types i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .legende i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .hbars{display:grid;gap:6px}
 .hbar{display:grid;grid-template-columns:140px 1fr 150px;gap:12px;align-items:center}
@@ -571,6 +595,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
       <button type="button" data-view="permis">Permis</button>
       <p class="sb-sec">Organisation</p>
       <button type="button" data-view="reo">REO</button>
+      <button type="button" data-view="jours">Jours d'activité</button>
       <p class="sb-sec">Outils</p>
       <button type="button" data-view="liste">Préparer une liste</button>
       <button type="button" data-view="stats">Statistiques</button>
@@ -688,7 +713,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
         <h2>3. Champs à afficher</h2>
         <p class="hint">Grade, nom et prénom sont toujours inclus. Les données sensibles (famille, n° de sécurité sociale, personne à prévenir…) ne sont exportables que d'ici, si vous les cochez.</p>
         <div id="ls-champs" class="ls-champs"></div>
-        <label class="check"><input type="checkbox" id="ls-etat" checked> Ajouter une colonne « État » (à jour, expiré…) à côté de chaque date à échéance dans l'export</label>
+        <label class="check"><input type="checkbox" id="ls-etat"> Ajouter aussi une colonne « État » en texte (à jour, expiré…) à côté de chaque date à échéance dans l'export (sinon la couleur de la date suffit, avec une légende)</label>
       </div>
 
       <div class="card" id="ls-result-card" hidden>
@@ -752,6 +777,29 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
         </div>
       </div>
       <div id="todo" class="reo-wrap"></div>
+    </section>
+
+    <!-- ============ Jours d'activité ============ -->
+    <section id="view-jours" hidden>
+      <div class="toolbar no-print">
+        <label class="fld"><span>Année</span><select id="jo-annee"></select></label>
+        <label class="fld"><span>Escadron</span><select id="jo-esc"></select></label>
+        <label class="fld"><span>Peloton</span><select id="jo-pel"></select></label>
+        <label class="fld"><span>Rechercher</span><input type="search" id="jo-q" placeholder="Nom, prénom…" autocomplete="off"></label>
+      </div>
+      <div class="toolbar no-print">
+        <button type="button" class="btn btn-gold" id="jo-saisir" title="Cochez une ou plusieurs personnes, ou cliquez directement sur un jour de la frise">Saisir des jours…</button>
+        <span class="hint" id="jo-sel"></span>
+        <div class="spacer"></div>
+        <div class="dd">
+          <button type="button" class="btn dd-btn" aria-haspopup="menu" aria-expanded="false">Exporter ▾</button>
+          <div class="dd-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="jo-export">Excel (mis en forme)</button>
+          </div>
+        </div>
+      </div>
+      <div id="jo-resume"></div>
+      <div id="jours" class="jo-wrap"></div>
     </section>
 
     <!-- ============ Statistiques ============ -->
@@ -855,6 +903,25 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
     <div class="dlg-foot">
       <button type="button" class="btn" data-close>Annuler</button>
       <button type="submit" class="btn btn-gold" id="se-ok" disabled>Enregistrer la séance</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ Jours d'activité ============ -->
+<dialog id="dlg-jours">
+  <form id="form-jours" autocomplete="off">
+    <div class="dlg-head"><h2>Saisir des jours d'activité</h2><p id="jr-qui"></p></div>
+    <div class="dlg-body">
+      <div class="fgrid">
+        <label class="fld"><span>Du</span><input type="date" id="jr-debut" required></label>
+        <label class="fld"><span>Au (compris)</span><input type="date" id="jr-fin"></label>
+      </div>
+      <fieldset class="fs"><legend>Activité</legend><div id="jr-types" class="jr-types"></div></fieldset>
+      <p class="hint" id="jr-resume"></p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Annuler</button>
+      <button type="submit" class="btn btn-gold" id="jr-ok">Enregistrer ces jours</button>
     </div>
   </form>
 </dialog>
@@ -1168,10 +1235,17 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const FORMAT = "suivi-personnel";
 const ITER = 600000;          // PBKDF2 (OWASP 2023). Un fichier plus ancien est relu avec ses itérations et mis à niveau au prochain enregistrement
 const SCHEMA = 9;
-const VERSION = "3.31";
+const VERSION = "3.32";
 /* Historique affiché par le bouton « Nouveautés » : à chaque évolution, incrémenter VERSION
    et ajouter une entrée EN TÊTE de cette liste. */
 const NOUVEAUTES = [
+  { v: "3.32", date: "04/12/2026", items: [
+    "Nouvelle page « Jours d'activité » (menu Organisation) : une frise de l'année par personne, avec un carré de couleur pour chaque jour fait (instruction, terrain, mission, stage, cérémonie, autre) et le total de jours.",
+    "Pour saisir : cochez une ou plusieurs personnes puis « Saisir des jours… » (une date ou une période), ou cliquez directement sur un jour de la frise. Le même bouton permet d'effacer des jours.",
+    "Les chefs de peloton peuvent saisir et enregistrer les jours de leur peloton (le reste reste en lecture seule) : partagez-leur le fichier sur Drive en « Éditeur ». La lecture complète voit tout le monde, sans modifier.",
+    "Export Excel des jours : total par mois et par activité, et le détail jour par jour.",
+    "Exports Excel : la date d'un tir ou d'une formation suffit, en rouge si elle n'est plus valable, avec une légende des couleurs. La colonne « État » en texte de « Préparer une liste » n'est plus ajoutée par défaut.",
+    "Préparer une liste : une personne choisie à la main pour un nom introuvable est retenue quand on relance la recherche (jusqu'à ce qu'on quitte la page)."] },
   { v: "3.31", date: "23/11/2026", items: [
     "Chefs de peloton : la page REO montre maintenant tous les escadrons et la compagnie (choix de l'escadron en haut de la page), pas seulement leur peloton.",
     "Chefs de peloton : « Préparer une liste » retrouve les noms dans tout le personnel, quel que soit le peloton ; les fiches des autres pelotons s'ouvrent en lecture seule et leurs données peuvent être exportées dans la liste.",
@@ -1921,9 +1995,11 @@ function normalize(d) {
       .forEach(c => { d.permisRegles[c.id] = D[c.id]; });
   }
   d.meta.reglesPermisV = REGLES_PERMIS_V; delete d.meta.reglesPermis2;
-  d.personnes = (Array.isArray(d.personnes) ? d.personnes : []).map(p => ({ id: p.id || uid(), v: p.v && typeof p.v === "object" ? p.v : {} }));
+  const fiche = p => ({ id: p.id || uid(), v: p.v && typeof p.v === "object" ? p.v : {},
+    ...(p.j && typeof p.j === "object" && Object.keys(p.j).length ? { j: p.j } : {}) });   // jours d'activité (v3.32)
+  d.personnes = (Array.isArray(d.personnes) ? d.personnes : []).map(fiche);
   // Partie d'un chef (v3.31) : le reste du personnel, migré comme ses propres fiches
-  const autres = Array.isArray(d.autres) ? d.autres.map(p => ({ id: p.id || uid(), v: p.v && typeof p.v === "object" ? p.v : {} })) : null;
+  const autres = Array.isArray(d.autres) ? d.autres.map(fiche) : null;
   delete d.autres;
   const mig = { ...d, personnes: [...d.personnes, ...(autres || [])] };
   if ((d.meta.schema || 2) < 8) migrerV8(mig);
@@ -2871,6 +2947,65 @@ function controleQualite(d) {
   return out;
 }
 
+/* ---------- Jours d'activité (v3.32) ----------
+   p.j = { "AAAA-MM-JJ": type } sur chaque fiche (un type par jour), hors de p.v : jamais dans les exports Personnel ni la fiche.
+   Les jours suivent la fiche dans la partie de son peloton (decouper) : le chef de peloton les saisit pour ses personnels. */
+const TYPES_JOURS = [
+  { id: "ins", label: "Instruction", couleur: "#2F6FB5", xl: "2F6FB5" },
+  { id: "ter", label: "Terrain / exercice", couleur: "#2E7D4F", xl: "2E7D4F" },
+  { id: "mis", label: "Mission (Sentinelle…)", couleur: "#B3261E", xl: "B3261E" },
+  { id: "sta", label: "Stage / formation", couleur: "#7B4FB0", xl: "7B4FB0" },
+  { id: "cer", label: "Cérémonie / service", couleur: "#B8901A", xl: "B8901A" },
+  { id: "aut", label: "Autre", couleur: "#6B7685", xl: "6B7685" }];
+const typeJour = id => TYPES_JOURS.find(t => t.id === id) || TYPES_JOURS[TYPES_JOURS.length - 1];
+const JOURS_MAX = 366;
+const plusJours = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return isoLocal(new Date(y, m - 1, d + n)); };   // une saisie couvre au plus un an
+/* Dates ISO du début à la fin (comprises, dans l'ordre), [] si la période est invalide ou trop longue */
+function joursPeriode(debut, fin) {
+  const ok = x => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
+  if (!ok(debut)) return [];
+  if (!ok(fin)) fin = debut;
+  if (fin < debut) [debut, fin] = [fin, debut];
+  const out = [], [y, m, d] = debut.split("-").map(Number), t = new Date(y, m - 1, d);
+  while (out.length <= JOURS_MAX) { const iso = isoLocal(t); if (iso > fin) break; out.push(iso); t.setDate(t.getDate() + 1); }
+  return out.length > JOURS_MAX ? [] : out;
+}
+/* Met le type (ou efface si type vide) sur ces jours pour ces personnes. Renvoie le nombre de jours changés. */
+function appliquerJours(P, dates, type) {
+  let n = 0;
+  P.forEach(p => {
+    const j = { ...(p.j || {}) };
+    dates.forEach(d => { if (type ? j[d] !== type : d in j) { if (type) j[d] = type; else delete j[d]; n++; } });
+    if (Object.keys(j).length) p.j = j; else delete p.j;
+  });
+  return n;
+}
+/* Jours d'une personne pour une année : total, par type, par mois (0 à 11) */
+function compterJours(p, annee) {
+  const r = { total: 0, parType: {}, parMois: Array(12).fill(0) }, a = String(annee);
+  Object.entries(p.j || {}).forEach(([d, t]) => {
+    if (d.slice(0, 4) !== a) return;
+    r.total++; r.parType[t] = (r.parType[t] || 0) + 1; r.parMois[Number(d.slice(5, 7)) - 1]++;
+  });
+  return r;
+}
+/* Années où quelqu'un a des jours, plus l'année en cours, de la plus récente à la plus ancienne */
+function anneesJours(P) {
+  const s = new Set([today().getFullYear()]);
+  P.forEach(p => Object.keys(p.j || {}).forEach(d => s.add(Number(d.slice(0, 4)))));
+  return [...s].sort((a, b) => b - a);
+}
+/* Fusion à trois versions des jours d'une fiche (jour par jour ; changé des deux côtés différemment : le mien) */
+function fusionJours(a = {}, b = {}, c = {}) {
+  const R = {}; let repris = 0;
+  new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(c)]).forEach(k => {
+    let x;
+    if (b[k] === c[k]) x = c[k]; else if (c[k] === a[k]) { x = b[k]; repris++; } else x = c[k];
+    if (x) R[k] = x;
+  });
+  return { j: R, repris };
+}
+
 /* ---------- Fusion de deux versions du fichier ---------- */
 /* JSON à clés triées : deux objets égaux donnent le même texte, quel que soit l'ordre des clés */
 const stable = o => JSON.stringify(o, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
@@ -2938,6 +3073,9 @@ function fusionner(A, B, C) {
       if (x !== undefined && x !== "") v[k] = x;
     }
     const o = { ...cloner(oc || ob), v };
+    const fj = fusionJours(oa?.j, ob ? ob.j : oa?.j, oc ? oc.j : oa?.j);
+    repris += fj.repris;
+    if (Object.keys(fj.j).length) o.j = fj.j; else delete o.j;
     if (w === "p") delete o.archive; else o.archive = cloner((wc === "a" ? oc : ob)?.archive || oc?.archive || ob?.archive);
     listes[w].push(o);
   }
@@ -2959,6 +3097,7 @@ function fusionner(A, B, C) {
 
   // Relevés mensuels : tous les mois des deux côtés, le mien si les deux ont le même mois
   R.releves = (C.releves || []).reduce(avecReleve, cloner(B.releves || []));
+  if (B.autres) R.autres = cloner(B.autres);   // partie d'un chef : le reste du personnel vient toujours du disque
   return { data: R, conflits, repris };
 }
 
@@ -3100,6 +3239,18 @@ function donneesDemo(titre = "Unité de démonstration") {
   for (let i = 0; i < 6; i++) d.personnes.push(personne("En attente", pick(["P1", "P2", "P3"]), 1, "1CL", pick(SPE)));
   d.reo.postes["PCL|3"] = 3;
   d.archives.push({ ...personne("5ESC", "P2", 1, "BRI", pick(SPE)), archive: { date: ilYa(3), motif: "Fin de contrat" } });
+  // Jours d'activité (v3.32) : tirage à part, pour ne pas changer le reste de la démo. Week-ends des 12 derniers mois, quelques missions.
+  const r3 = prng(20261204), samedi = t => { t.setDate(t.getDate() - ((t.getDay() + 1) % 7)); return t; };
+  const activites = Array.from({ length: 14 }, () => {
+    const t = samedi(today()); t.setDate(t.getDate() - 7 * Math.floor(r3() * 47));
+    return { d: isoLocal(t), n: r3() < 0.6 ? 2 : 1, type: ["ins", "ter", "ter", "ins", "cer", "sta"][Math.floor(r3() * 6)] };
+  });
+  d.personnes.forEach(p => {
+    const taux = 0.25 + r3() * 0.6;
+    activites.forEach(a => { if (r3() < taux) appliquerJours([p], joursPeriode(a.d, plusJours(a.d, a.n - 1)), a.type); });
+    if (r3() < 0.15) { const t = plusJours(isoLocal(today()), -Math.floor(r3() * 200 + 20));
+      appliquerJours([p], joursPeriode(t, plusJours(t, Math.floor(r3() * 8 + 5))), "mis"); }
+  });
   journaliser(d, "", "Création des données de démonstration (noms fictifs)");
   // Douze relevés mensuels reconstitués, pour montrer l'évolution dans les statistiques
   for (let i = 12; i >= 1; i--) { const t = today(); t.setDate(1); t.setMonth(t.getMonth() - i + 1); t.setDate(0); d.releves = avecReleve(d.releves, releve(d, t)); }
@@ -3257,6 +3408,23 @@ function enteteXlsx(F, desc) {
   F.largeurs = desc.map(d => d.w);
 }
 const Zs = (s, z) => s + (z ? "Z" : "");
+/* Légende des couleurs des dates à échéance (tirs, formations…) : la date seule suffit, en rouge si elle n'est plus valable */
+const LEGENDE_XLSX = [["badT", "Date en rouge : expirée (tir ou formation plus valable, à refaire)"],
+  ["warnT", "Date en orange : expire bientôt (à prévoir)"], ["okT", "Date en vert : à jour"]];
+function legendeXlsx(F, n) {
+  const w = Math.max(1, Math.min(n, 6));
+  F.ajout([]);
+  const t = F.ajout([X("Légende", "entete"), ...Array(w - 1).fill(X("", "entete"))]); F.fusion(t, 0, t, w - 1);
+  LEGENDE_XLSX.forEach(([st, txt]) => { const r = F.ajout([X(txt, st), ...Array(w - 1).fill(X("", st))]); F.fusion(r, 0, r, w - 1); });
+}
+/* Feuille « Légende » à part (export Personnel : la première feuille reste réimportable) */
+function feuilleLegende() {
+  const F = feuille("Légende");
+  F.ajout([X("Légende des couleurs", "entete")], 24);
+  LEGENDE_XLSX.forEach(([st, txt]) => F.ajout([X(txt, st)]));
+  F.largeurs = [70]; F.paysage = false;
+  return F;
+}
 
 /* ---------- Export principal (réimportable : ligne de groupes + ligne de libellés contenant « Nom ») ---------- */
 /* Exports « Personnel » : sans les données sensibles (disponibles seulement via « Préparer une liste ») */
@@ -3268,7 +3436,7 @@ function xlsxPersonnel(d) {
   enteteXlsx(F, C.map(f => ({ grp: f.groupe, label: f.label, w: largeurChamp(f, P) })));
   P.forEach((p, i) => F.ajout(C.map(f => f.id === "nom" ? X(p.v.nom || "", Zs("nom", i % 2)) : xCell(p, f, i % 2))));
   F.figer = { l: 4, c: 2 };
-  return classeurXlsx([F]);
+  return classeurXlsx(C.some(aEcheance) ? [F, feuilleLegende()] : [F]);
 }
 function csvPersonnel(d) {
   const C = champsExportables(d.champs), lines = [C.map(f => f.groupe), C.map(f => f.label)];
@@ -3387,7 +3555,7 @@ $("#form-open").addEventListener("submit", async e => {
     $("#pw-open").value = ""; err.textContent = ""; pending = null; showPicked();
     showApp();
     if (r.via === "secours") ouvrirMdp(true);
-    if (r.role) toast(r.role.capitaine ? `${r.role.nom} : tout le fichier, en lecture seule.` : `Accès chef de peloton : ${r.role.peloton} (${r.role.escadron}), en lecture seule.`);
+    if (r.role) toast(r.role.capitaine ? `${r.role.nom} : tout le fichier, en lecture seule.` : `Accès chef de peloton : ${r.role.peloton} (${r.role.escadron}), en lecture seule sauf les jours d'activité.`);
     else if (r.compte) toast(`Bonjour ${r.compte.nom} : accès administrateur.`);
   } catch (x) { err.textContent = x.message; }
 });
@@ -3434,9 +3602,10 @@ function showApp() {
 function appliquerRole() {
   const r = state.role;
   document.body.classList.toggle("lecture-seule", !!r);
+  document.body.classList.toggle("chef", estChef());   // v3.32 : le chef de peloton saisit les jours d'activité de son peloton
   ["#btn-import", "#btn-cartec", "#btn-uir", "#btn-champs", '.sb-bas [data-clic="#btn-mdp"]', "#reo-reglages"].forEach(q => document.querySelectorAll(q).forEach(e => { e.hidden = !!r; }));
   $("#role-badge").hidden = !r; $("#role-badge").textContent = !r ? "" : r.capitaine ? `${r.nom || "Lecture complète"} · tout le fichier · lecture seule`
-    : `Chef de peloton · ${r.peloton} · ${r.escadron}${r.nom ? " · " + r.nom : ""} · lecture seule`;
+    : `Chef de peloton · ${r.peloton} · ${r.escadron}${r.nom ? " · " + r.nom : ""} · lecture seule (sauf jours)`;
 }
 function lectureSeule() {
   if (!state.role) return false;
@@ -3448,19 +3617,24 @@ function reserveAdmin() {
   toast(`Réservé aux administrateurs : votre accès ${state.role.capitaine ? "« lecture complète »" : "de chef de peloton"} est en lecture seule.`);
   return true;
 }
+/* Corrections faites à la main pendant la préparation (ligne reçue → personne choisie, "" = aucune) : réappliquées quand on relance
+   la recherche, oubliées en quittant la page « Préparer une liste » ou au verrouillage. Jamais enregistrées. */
+const lsMemo = new Map();
 function setView(v) {
+  if (state.view === "liste" && v !== "liste") lsMemo.clear();
   state.view = v;
   $("#view-accueil").hidden = v !== "accueil";
   $("#view-perso").hidden = v !== "perso"; $("#view-liste").hidden = v !== "liste"; $("#view-reo").hidden = v !== "reo";
   $("#view-synth").hidden = !SYNTHESES[v]; if (SYNTHESES[v]) syMode = v;
   $("#view-stats").hidden = v !== "stats"; $("#view-todo").hidden = v !== "todo"; $("#view-qualite").hidden = v !== "qualite";
+  $("#view-jours").hidden = v !== "jours";
   document.querySelectorAll(".sb-nav [data-view]").forEach(b => {
     if (b.dataset.view === v) { b.setAttribute("aria-current", "page"); $("#page-titre").textContent = b.firstChild.textContent.trim(); }
     else b.removeAttribute("aria-current");
   });
   menuMobile(false);
   scrollTo(0, 0);
-  if (v === "liste") renderListe(); else if (v === "reo") renderReo(); else if (SYNTHESES[v]) renderSynth(); else if (v === "stats") renderStats(); else if (v === "todo") renderTodo(); else if (v === "qualite") { renderHeader(); renderQualite(); } else render();
+  if (v === "liste") renderListe(); else if (v === "reo") renderReo(); else if (SYNTHESES[v]) renderSynth(); else if (v === "stats") renderStats(); else if (v === "todo") renderTodo(); else if (v === "jours") { renderJours(); joVersAujourdhui(); } else if (v === "qualite") { renderHeader(); renderQualite(); } else render();
   if (v === "perso" && innerWidth > 900) $("#f-q").focus({ preventScroll: true });
 }
 document.querySelectorAll(".sb-nav [data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
@@ -3489,9 +3663,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") fermerMenus(
 let adressesCopiees = false;
 function viderAffichage() {
   masquerMdp();
+  lsMemo.clear();
   if (adressesCopiees) { adressesCopiees = false; navigator.clipboard?.writeText("").catch(() => {}); }
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
-  ["#tbl", "#board", "#p-body", "#p-bandeau", "#p-onglets", "#reo", "#synth", "#sy-avant", "#stats", "#todo", "#qualite", "#qu-resume", "#ca-details", "#ca-unites", "#uir-details", "#journal-list", "#archives-list", "#se-match",
+  ["#tbl", "#board", "#p-body", "#p-bandeau", "#p-onglets", "#reo", "#synth", "#sy-avant", "#stats", "#todo", "#jours", "#jo-resume", "#qualite", "#qu-resume", "#ca-details", "#ca-unites", "#uir-details", "#journal-list", "#archives-list", "#se-match",
    "#ls-match", "#ls-result", "#ls-champs", "#imp-map", "#imp-warn"].forEach(id => { const e = $(id); if (e) e.innerHTML = ""; });
   ["#ls-texte", "#se-texte", "#f-q"].forEach(id => { const e = $(id); if (e) e.value = ""; });
   $("#viz-tip").hidden = true;
@@ -3603,12 +3778,12 @@ function majUndo() {
   b.disabled = !u; b.title = u ? `Annuler : ${u.label} (Ctrl+Z)` : "Rien à annuler";
 }
 function annuler() {
-  if (state.role) return;
+  if (state.role && !estChef()) return;   // le chef ne peut modifier que des jours d'activité : il peut les annuler
   const u = undo.pop(); if (!u || !state.data) return;
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   state.data = JSON.parse(u.snap);
   journaliser(state.data, state.auteur, "Annulation : " + u.label);
-  markDirty(); majUndo(); setView(state.view || "perso");
+  markDirty(true); majUndo(); setView(state.view || "perso");
   toast("Annulé : " + u.label);
 }
 $("#btn-undo").addEventListener("click", annuler);
@@ -3868,7 +4043,8 @@ function markSaved(stamp, msg = "Fichier enregistré") {
   clearTimeout(autoTimer);
   renderHeader(); if (msg) toast(msg);
 }
-function markDirty() { if (state.role) return; state.dirty = true; renderHeader(); planifierAuto(); }
+/* jours = modification des jours d'activité : la seule qu'un chef de peloton peut faire (et enregistrer) */
+function markDirty(jours = false) { if (state.role && !(jours && estChef())) return; state.dirty = true; renderHeader(); planifierAuto(); }
 
 /* ---------- Enregistrement automatique ---------- */
 /* Seulement pour un fichier ouvert via File System Access (Chrome / Edge) : réécrit le fichier d'origine
@@ -4017,7 +4193,7 @@ async function verifierConflit(disque) {
 let enregEnCours = false;
 async function save(auto = false) {
   if (!state.data || enregEnCours) return;
-  if (state.role) { if (!auto) lectureSeule(); return; }
+  if (state.role && !(estChef() && state.dirty)) { if (!auto) { if (estChef()) toast("Rien à enregistrer."); else lectureSeule(); } return; }
   enregEnCours = true;
   try { await enregistrer(auto === true); } finally { enregEnCours = false; }
 }
@@ -4085,6 +4261,7 @@ function render() {
   if (!$("#view-synth").hidden) renderSynth();
   if (!$("#view-stats").hidden) renderStats();
   if (!$("#view-todo").hidden) renderTodo();
+  if (!$("#view-jours").hidden) renderJours();
   if (!$("#view-qualite").hidden) renderQualite();
 }
 
@@ -4791,6 +4968,165 @@ $("#td-type").addEventListener("change", e => { tdType = e.target.value; renderT
 $("#td-jours").addEventListener("change", renderTodo);
 $("#td-manquants").addEventListener("change", renderTodo);
 $("#todo").addEventListener("click", e => { if (e.target.closest("a")) return; const tr = e.target.closest("tr[data-id]"); if (tr) openPerson(tr.dataset.id); });
+
+/* ---------- Jours d'activité (v3.32) ----------
+   Administrateur : tout le monde, modifiable. Lecture complète : tout le monde, lecture seule. Chef de peloton : son peloton,
+   modifiable (seule modification permise à un chef : markDirty(true), enregistrée dans sa partie). */
+const JOUR_PX = 8, MOIS_COURTS = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+let joAnnee = null, joEsc = null, joPel = "", joDernierType = "ter";
+const joSel = new Set();
+const peutSaisirJours = () => !!state.data && (!state.role || estChef());
+const jourDeLAnnee = iso => { const [y, m, d] = iso.split("-").map(Number); return Math.round((new Date(y, m - 1, d) - new Date(y, 0, 1)) / 864e5); };
+const joursDansMois = (a, m) => new Date(a, m + 1, 0).getDate();
+const fmtJour = iso => iso.split("-").reverse().join("/");
+function joPopulation() {
+  const q = norm($("#jo-q").value);
+  return state.data.personnes.filter(p => (!joEsc || p.v.escadron === joEsc) && (!joPel || p.v.peloton === joPel)
+    && (!q || norm(`${p.v.nom} ${p.v.prenom} ${p.v.grade}`).includes(q)));
+}
+function renderJours() {
+  const P = state.data.personnes, escs = valeurs("escadron", true), ans = anneesJours(P);
+  if (!ans.includes(joAnnee)) joAnnee = ans.includes(today().getFullYear()) ? today().getFullYear() : ans[0];
+  if (joEsc === null || (joEsc && !escs.includes(joEsc))) joEsc = escs.includes(state.role?.escadron) ? state.role.escadron : escs[0] || "";
+  const pels = joEsc ? pelotonsEscadron(P, joEsc, state.data.reo).filter(Boolean) : valeurs("peloton", true);
+  if (joPel && !pels.includes(joPel)) joPel = "";
+  $("#jo-annee").innerHTML = options(ans.map(a => [String(a), String(a)]), String(joAnnee));
+  $("#jo-esc").innerHTML = options([["", "Tous"], ...escs.map(e => [e, e])], joEsc);
+  $("#jo-pel").innerHTML = options([["", "Tous"], ...pels.map(e => [e, e])], joPel);
+  const ids = new Set(P.map(p => p.id));
+  [...joSel].forEach(id => { if (!ids.has(id)) joSel.delete(id); });
+  const ecrire = peutSaisirJours();
+  $("#jo-saisir").hidden = !ecrire;
+  const L = joPopulation();
+  // Résumé + légende avec le total de chaque activité
+  const C = new Map(L.map(p => [p.id, compterJours(p, joAnnee)]));
+  const tot = [...C.values()].reduce((t, c) => t + c.total, 0), sans = [...C.values()].filter(c => !c.total).length;
+  const parType = {}; C.forEach(c => Object.entries(c.parType).forEach(([t, n]) => { parType[t] = (parType[t] || 0) + n; }));
+  $("#jo-resume").innerHTML = `<div class="stats" style="margin-bottom:10px"><div><b>${L.length}</b> personne${L.length > 1 ? "s" : ""}</div><div><b>${tot}</b> jour${tot > 1 ? "s" : ""} en ${joAnnee}</div>
+    <div><b>${L.length ? (tot / L.length).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : 0}</b> jours par personne en moyenne</div><div class="${sans ? "warn" : ""}"><b>${sans}</b> sans aucun jour</div></div>
+    <div class="legende" style="margin-bottom:10px">${TYPES_JOURS.map(t => `<span><i style="background:${t.couleur}"></i>${esc(t.label)} (${parType[t.id] || 0})</span>`).join("")}
+    <span><i style="background:var(--gold);width:3px"></i>Aujourd'hui</span></div>`;
+  // Frise : en-tête des mois, puis une ligne par personne, groupées par escadron · peloton
+  const mois = Array.from({ length: 12 }, (_, m) => joursDansMois(joAnnee, m));
+  const largeur = mois.reduce((a, b) => a + b, 0) * JOUR_PX;
+  const fond = mois.map(n => `<div class="jo-mois" style="width:${n * JOUR_PX}px"></div>`).join("");
+  const t = today(), auj = t.getFullYear() === joAnnee ? `<b class="jo-auj" style="left:${jourDeLAnnee(isoLocal(t)) * JOUR_PX}px"></b>` : "";
+  const tousCoches = L.length > 0 && L.every(p => joSel.has(p.id));
+  const tete = `<div class="jo-row jo-head"><div class="jo-nom">${ecrire ? `<input type="checkbox" id="jo-tous" aria-label="Tout cocher" ${tousCoches ? "checked" : ""}>` : ""}<span>Personnel</span><span class="tot" title="Jours dans l'année">Jours</span></div>
+    <div class="jo-frise" style="width:${largeur}px">${mois.map((n, m) => `<div class="jo-mois" style="width:${n * JOUR_PX}px">${MOIS_COURTS[m]}</div>`).join("")}</div></div>`;
+  const blocs = new Map();
+  L.forEach(p => { const k = `${p.v.escadron || ""}|${p.v.peloton || ""}`; if (!blocs.has(k)) blocs.set(k, []); blocs.get(k).push(p); });
+  const ordre = [...blocs.keys()].sort((a, b) => { const [ea, pa] = a.split("|"), [eb, pb] = b.split("|"); return ea.localeCompare(eb) || ordrePeloton(pa) - ordrePeloton(pb) || pa.localeCompare(pb); });
+  const a = String(joAnnee);
+  const lignes = ordre.map(k => {
+    const [e, pl] = k.split("|"), G = blocs.get(k).sort(parGrade);
+    return `<div class="jo-grp" style="width:${290 + largeur}px"><span>${esc(titreEscadron(e))}${pl ? " · " + esc(pl) : ""} <small>(${G.length})</small></span></div>` + G.map((p, i) => {
+      const jours = Object.entries(p.j || {}).filter(([d]) => d.slice(0, 4) === a);
+      return `<div class="jo-row${i % 2 ? " z" : ""}" data-id="${esc(p.id)}"><div class="jo-nom">${ecrire ? `<input type="checkbox" data-sel="${esc(p.id)}" aria-label="Choisir ${esc(nomPersonne(p.v))}" ${joSel.has(p.id) ? "checked" : ""}>` : ""}
+        <span class="gr">${esc(p.v.grade || "")}</span><span class="nomc" data-fiche="${esc(p.id)}">${esc((p.v.nom || "").toUpperCase())} <span>${esc(p.v.prenom || "")}</span></span><span class="tot">${C.get(p.id).total || ""}</span></div>
+        <div class="jo-frise${ecrire ? " cliquable" : ""}" style="width:${largeur}px">${fond}${auj}${jours.map(([d, ty]) => { const T = typeJour(ty);
+          return `<i style="left:${jourDeLAnnee(d) * JOUR_PX}px;background:${T.couleur}" title="${esc(fmtJour(d))} · ${esc(T.label)}"></i>`; }).join("")}</div></div>`;
+    }).join("");
+  }).join("");
+  $("#jours").innerHTML = L.length ? tete + lignes : `<div class="empty"><p>Personne pour cette sélection.</p></div>`;
+  majJoSel();
+}
+/* Fait défiler la frise jusqu'à aujourd'hui (à l'ouverture de la page, sur l'année en cours) */
+function joVersAujourdhui() {
+  const w = $("#jours"), t = today();
+  if (t.getFullYear() === joAnnee) w.scrollLeft = Math.max(0, jourDeLAnnee(isoLocal(t)) * JOUR_PX - (w.clientWidth - 290) * 0.75);
+}
+function majJoSel() {
+  const n = joSel.size;
+  $("#jo-sel").textContent = !peutSaisirJours() ? "Lecture seule." : n ? `${n} personne${n > 1 ? "s" : ""} cochée${n > 1 ? "s" : ""}.` : "Cochez des personnes, ou cliquez sur un jour de la frise.";
+  $("#jo-saisir").disabled = !n;
+}
+["#jo-annee", "#jo-esc", "#jo-pel"].forEach(q => $(q).addEventListener("change", e => {
+  if (q === "#jo-annee") joAnnee = Number(e.target.value); else if (q === "#jo-esc") { joEsc = e.target.value; joPel = ""; } else joPel = e.target.value;
+  renderJours();
+}));
+$("#jo-q").addEventListener("input", renderJours);
+$("#jours").addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "jo-tous") joPopulation().forEach(p => t.checked ? joSel.add(p.id) : joSel.delete(p.id));
+  else if (t.dataset.sel) t.checked ? joSel.add(t.dataset.sel) : joSel.delete(t.dataset.sel);
+  else return;
+  renderJours();
+});
+$("#jours").addEventListener("click", e => {
+  const f = e.target.closest("[data-fiche]");
+  if (f) return openPerson(f.dataset.fiche);
+  const frise = e.target.closest(".jo-row:not(.jo-head) .jo-frise");
+  if (!frise || !peutSaisirJours()) return;
+  const idx = Math.floor((e.clientX - frise.getBoundingClientRect().left) / JOUR_PX);
+  if (idx < 0) return;
+  const d = plusJours(`${joAnnee}-01-01`, idx);
+  if (d.slice(0, 4) !== String(joAnnee)) return;
+  ouvrirJours([frise.closest(".jo-row").dataset.id], d);
+});
+$("#jo-saisir").addEventListener("click", () => ouvrirJours([...joSel]));
+
+/* Fenêtre de saisie : ids = personnes, jour = date cliquée (sinon aujourd'hui) */
+let jrIds = [];
+function ouvrirJours(ids, jour) {
+  if (!peutSaisirJours()) return;
+  const P = state.data.personnes.filter(p => ids.includes(p.id));
+  if (!P.length) return toast("Cochez d'abord une ou plusieurs personnes.");
+  jrIds = P.map(p => p.id);
+  const d = jour || isoLocal(today());
+  $("#jr-debut").value = $("#jr-fin").value = d;
+  const deja = P.length === 1 && P[0].j?.[d];
+  const choix = deja || joDernierType;
+  $("#jr-qui").textContent = P.length === 1 ? nomPersonne(P[0].v) : `${P.length} personnes : ${P.slice(0, 6).map(p => nomPersonne(p.v)).join(", ")}${P.length > 6 ? "…" : ""}`;
+  $("#jr-types").innerHTML = TYPES_JOURS.map(t => `<label class="check"><input type="radio" name="jr-type" value="${t.id}" ${t.id === choix ? "checked" : ""}><span><i style="background:${t.couleur}"></i>${esc(t.label)}</span></label>`).join("")
+    + `<label class="check"><input type="radio" name="jr-type" value=""><span><i style="background:#fff;border:1px dashed var(--muted)"></i>Effacer ces jours</span></label>`;
+  majJrResume();
+  $("#dlg-jours").showModal();
+}
+const jrType = () => document.querySelector('#jr-types input[name="jr-type"]:checked')?.value ?? null;
+function majJrResume() {
+  const D = joursPeriode($("#jr-debut").value, $("#jr-fin").value), n = jrIds.length, ty = jrType();
+  $("#jr-resume").textContent = !D.length ? "Période invalide (un an au plus)." : `${D.length} jour${D.length > 1 ? "s" : ""} × ${n} personne${n > 1 ? "s" : ""}${ty === "" ? " : ces jours seront effacés." : "."}`;
+  $("#jr-ok").disabled = !D.length || ty === null;
+  $("#jr-ok").textContent = ty === "" ? "Effacer ces jours" : "Enregistrer ces jours";
+}
+["#jr-debut", "#jr-fin"].forEach(q => $(q).addEventListener("input", majJrResume));
+$("#jr-types").addEventListener("change", majJrResume);
+$("#form-jours").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!peutSaisirJours()) return;
+  const D = joursPeriode($("#jr-debut").value, $("#jr-fin").value), ty = jrType(), P = state.data.personnes.filter(p => jrIds.includes(p.id));
+  if (!D.length || ty === null || !P.length) return;
+  if (!appliquerJours(cloner(P), D, ty)) { $("#dlg-jours").close(); return toast("Rien à changer : ces jours étaient déjà saisis."); }
+  const per = D.length > 1 ? `du ${fmtJour(D[0])} au ${fmtJour(D[D.length - 1])}` : `le ${fmtJour(D[0])}`;
+  modif(ty ? `Jours d'activité : ${typeJour(ty).label} ${per}` : `Jours d'activité effacés ${per}`, P.map(p => nomPersonne(p.v)), P.map(p => p.id));
+  appliquerJours(P, D, ty);
+  if (ty) joDernierType = ty;
+  $("#dlg-jours").close();
+  markDirty(true); render();
+  toast(`${ty ? "Jours enregistrés" : "Jours effacés"} pour ${P.length} personne${P.length > 1 ? "s" : ""}.${autoActif() ? "" : " Pensez à enregistrer le fichier."}`);
+});
+$("#jo-export").addEventListener("click", () => {
+  if (!confirm(AVERT_EXPORT)) return;
+  const L = joPopulation().sort((a, b) => (a.v.escadron || "").localeCompare(b.v.escadron || "") || ordrePeloton(a.v.peloton || "") - ordrePeloton(b.v.peloton || "") || parGrade(a, b));
+  const a = String(joAnnee), info = `${joEsc ? titreEscadron(joEsc) : "Tous les escadrons"}${joPel ? " · " + joPel : ""} · ${L.length} personnes · exporté le ${dateJour()} · version ${VERSION}`;
+  const F = feuille(`Jours ${a}`), W = 5 + 12 + TYPES_JOURS.length;
+  titreXlsx(F, `JOURS D'ACTIVITÉ ${a}`, info, W);
+  F.ajout(["Esc.", "Pel.", "Grade", "Personnel", "Total", ...MOIS_COURTS, ...TYPES_JOURS.map(t => t.label)].map(t => X(t, "entete2")), 32);
+  L.forEach((p, i) => { const c = compterJours(p, joAnnee), z = i % 2, n = v => v ? X(v, Zs("ctr", z)) : X("", Zs("ctr", z));
+    F.ajout([X(p.v.escadron || "", Zs("ctr", z)), X(p.v.peloton || "", Zs("ctr", z)), X(p.v.grade || "", Zs("ctr", z)),
+      X(`${(p.v.nom || "").toUpperCase()} ${p.v.prenom || ""}`.trim(), Zs("nom", z)), X(c.total, c.total ? "total" : Zs("ctr", z)), ...c.parMois.map(n), ...TYPES_JOURS.map(t => n(c.parType[t.id] || 0))]); });
+  F.largeurs = [8, 6, 7, 28, 8, ...Array(12).fill(7), ...TYPES_JOURS.map(() => 13)]; F.figer = { l: 3, c: 4 };
+  const D = feuille(`Détail ${a}`);
+  titreXlsx(D, `JOURS D'ACTIVITÉ ${a} – DÉTAIL`, info, 6);
+  D.ajout(["Esc.", "Pel.", "Grade", "Personnel", "Date", "Activité"].map(t => X(t, "entete2")), 24);
+  let z = 0;
+  L.forEach(p => Object.entries(p.j || {}).filter(([d]) => d.slice(0, 4) === a).sort().forEach(([d, ty]) => { const k = z++ % 2;
+    D.ajout([X(p.v.escadron || "", Zs("ctr", k)), X(p.v.peloton || "", Zs("ctr", k)), X(p.v.grade || "", Zs("ctr", k)),
+      X(`${(p.v.nom || "").toUpperCase()} ${p.v.prenom || ""}`.trim(), Zs("nom", k)), X(d, Zs("date", k), true), X(typeJour(ty).label, Zs("txt", k))]); }));
+  D.largeurs = [8, 6, 7, 28, 12, 24]; D.figer = { l: 3, c: 4 }; D.paysage = false;
+  download(classeurXlsx([F, D]), `jours-${a}-${slug(joEsc || "tous")}${joPel ? "-" + slug(joPel) : ""}.xlsx`);
+});
 $("#todo").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-id]"); if (tr && e.key === "Enter") openPerson(tr.dataset.id); });
 $("#td-print").addEventListener("click", () => window.print());
 $("#td-copier").addEventListener("click", () => copierAdresses(tdResultats().map(r => r.p)));
@@ -5170,13 +5506,21 @@ $("#dlg-import").addEventListener("close", () => { imp = null; $("#imp-map").inn
 
 /* ---------- Préparer une liste ---------- */
 const ls = { id: null, lignes: [], champs: new Set() };
+const cleLigne = brut => mots(brut).trim();
+function appliquerMemo(l) {
+  const k = cleLigne(l.brut);
+  if (!lsMemo.has(k)) return l;
+  const id = lsMemo.get(k);
+  if (id && !toutLePersonnel().some(p => p.id === id)) return l;
+  return Object.assign(l, { choix: id, etat: id ? "manuel" : "ignore" });
+}
 const BADGES = { ok: ["b-ok", "Trouvé"], manuel: ["b-ok", "Choisi"], probable: ["b-warn", "Prénom différent, à vérifier"],
   ambigu: ["b-warn", "Plusieurs possibilités"], absent: ["b-bad", "Introuvable"], ignore: ["b-none", "Non retenu"], doublon: ["b-none", "En double"] };
 const personLabel = p => `${p.v.grade || ""} ${p.v.nom || ""} ${p.v.prenom || ""}`.replace(/\s+/g, " ").trim();
 
 function resetListe() {
   Object.assign(ls, { id: null, lignes: [], champs: new Set() });
-  $("#ls-nom").value = ""; $("#ls-texte").value = ""; $("#ls-etat").checked = true;
+  $("#ls-nom").value = ""; $("#ls-texte").value = ""; $("#ls-etat").checked = false;
   $("#ls-match").innerHTML = $("#ls-result").innerHTML = $("#ls-champs").innerHTML = "";
   if (state.data) renderListe();
 }
@@ -5228,6 +5572,7 @@ $("#ls-match").addEventListener("change", e => {
   const i = e.target.dataset.i; if (i === undefined) return;
   const l = ls.lignes[i];
   l.choix = e.target.value; l.etat = l.choix ? "manuel" : "ignore";
+  lsMemo.set(cleLigne(l.brut), l.choix);
   renderMatch(); renderLsResult();
 });
 
@@ -5269,7 +5614,8 @@ $("#ls-result").addEventListener("click", e => { const tr = e.target.closest("tr
 function lancerRecherche() {
   const lignes = lignesDepuisTexte($("#ls-texte").value);
   if (!lignes.length) { toast("Collez d'abord une liste de personnes."); $("#ls-texte").focus(); return; }
-  ls.lignes = lignes.map(brut => Object.assign({ brut }, rapprocher(brut, toutLePersonnel())));
+  const P = toutLePersonnel();
+  ls.lignes = lignes.map(brut => appliquerMemo(Object.assign({ brut }, rapprocher(brut, P))));
   renderListe();
   $("#ls-match-card").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -5295,7 +5641,7 @@ $("#ls-saved").addEventListener("change", e => {
   const l = state.data.listes.find(x => x.id === e.target.value); if (!l) return;
   const P = toutLePersonnel(), ids = new Set(P.map(p => p.id));
   ls.id = l.id;
-  $("#ls-nom").value = l.nom; $("#ls-texte").value = l.lignes.map(x => x.brut).join("\n"); $("#ls-etat").checked = l.etat !== false;
+  $("#ls-nom").value = l.nom; $("#ls-texte").value = l.lignes.map(x => x.brut).join("\n"); $("#ls-etat").checked = l.etatCol === true;
   ls.lignes = l.lignes.map(x => {
     const m = rapprocher(x.brut, P), id = ids.has(x.id) ? x.id : "";
     return Object.assign({ brut: x.brut }, m, { choix: id, etat: id ? (id === m.choix && m.etat === "ok" ? "ok" : "manuel") : m.etat === "absent" ? "absent" : "ignore" });
@@ -5308,7 +5654,7 @@ $("#ls-save").addEventListener("click", () => {
   const nom = $("#ls-nom").value.trim() || `Liste du ${new Date().toLocaleDateString("fr-FR")}`;
   $("#ls-nom").value = nom;
   const rec = { id: ls.id || uid(), nom, modifie: new Date().toISOString(),
-    lignes: ls.lignes.map(l => ({ brut: l.brut, id: l.choix || "" })), champs: [...ls.champs], etat: $("#ls-etat").checked };
+    lignes: ls.lignes.map(l => ({ brut: l.brut, id: l.choix || "" })), champs: [...ls.champs], etatCol: $("#ls-etat").checked };
   modif(`Liste « ${nom} » enregistrée`);
   const L = state.data.listes, i = L.findIndex(x => x.id === rec.id);
   if (i >= 0) L[i] = rec; else L.push(rec);
@@ -5347,6 +5693,7 @@ $("#ls-export").addEventListener("click", () => {
     const h = F.ajout([X(`Non trouvés dans le fichier (${absents.length})`, "entete"), ...Array(n - 1).fill(X("", "entete"))]); F.fusion(h, 0, h, n - 1);
     absents.forEach(b => { const r = F.ajout([X(b, "txt"), ...Array(n - 1).fill(X("", "txt"))]); F.fusion(r, 0, r, n - 1); });
   }
+  if (cols.some(aEcheance)) legendeXlsx(F, desc.length);
   F.figer = { l: 4, c: 3 };
   download(classeurXlsx([F]), `liste-${slug(nom)}.xlsx`);
 });
@@ -5566,6 +5913,7 @@ $("#sy-export").addEventListener("click", () => {
         const r = F.ajout([X("", "recap"), X(c.label, "nom"), X(txt, "recap")]); F.fusion(r, 2, r, W - 1);
       });
     }
+    if (syMode !== "permis" && cols.some(c => aEcheance(c.f))) legendeXlsx(F, W);
     F.largeurs = [7, 8, 28, ...cols.map(c => c.f.type === "date" ? 13 : 11)];
     F.figer = { l: entete, c: 3 };
     return F;

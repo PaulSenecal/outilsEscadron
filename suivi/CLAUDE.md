@@ -86,18 +86,21 @@ mis à jour sans marquer le fichier comme modifié).
 - ouvrirFichier : principal, puis enveloppes des chefs (ouvrirAcces, option chef), puis secours. Principal / secours :
   assemblerFichier rassemble toutes les parties (étiquette part sur listes et journal). Chef : sa partie seulement,
   role = { id, escadron, peloton }, state.role, state.kek = null.
-- Chef (state.role) EN LECTURE SEULE (v3.15) : classe body.lecture-seule (masque ajout, séance, Enregistrer, Annuler, Valider /
+- Chef (state.role) EN LECTURE SEULE (v3.15), SAUF LES JOURS D'ACTIVITÉ (v3.32, voir plus bas) : classe body.lecture-seule (masque ajout, séance, Enregistrer, Annuler, Valider /
   Supprimer / Archiver de la fiche, listes, restaurer / supprimer des archives), lectureSeule() refuse dans chaque action qui
   modifie ; markDirty, save et annuler ne font rien ; fiche : tous les champs readOnly / disabled. Les chefs de groupe utilisent
   l'accès de leur peloton. Toute nouvelle action qui modifie les données doit commencer par `if (lectureSeule()) return;`.
+- v3.32 : exception des jours d'activité. markDirty(true) (seul appel accepté pour un chef, estChef()) ; save() enregistre pour un chef
+  seulement si state.dirty (encryptPartie, fusion avec sa partie du disque) ; annuler() permis au chef ; body.chef affiche #btn-save /
+  #btn-undo (`.lecture-seule:not(.chef)` les masque pour la lecture complète). Le chef doit avoir le fichier Drive en « Éditeur ».
 - Chef : encryptPartie rechiffre sa partie (plus utilisé par l'interface depuis la lecture seule, gardé et testé) et recopie le reste de state.modele (dernière version lue sur le
   disque, mise à jour par lireDisque). Escadron / peloton imposés et non modifiables dans la fiche. appliquerRole masque,
   reserveAdmin refuse : imports Excel / CARTEC / UIR, Champs et réglages, mots de passe, sauvegarde, REO (noms, postes),
   règles de permis. Accès modifié par l'administrateur (sa partie absente) : message, pas d'écriture.
 - empreinte(o) = iv du bloc principal + iv des parties : remplace l'IV seul pour lastIv (un chef ne change que sa partie).
 - Session verrouillée : le rôle doit rester le même (le mot de passe habituel ne déverrouille pas une session de chef).
-- Limite : la lecture seule est appliquée par l'outil ; sur Drive, le chef qui a le droit d'écrire le fichier peut encore
-  l'abîmer (mais pas lire les autres pelotons) : lui partager le fichier en « Lecteur ».
+- Limite : la lecture seule est appliquée par l'outil ; sur Drive, le chef qui a le droit d'écrire le fichier (nécessaire depuis la
+  v3.32 pour enregistrer ses jours d'activité) peut encore l'abîmer, mais pas lire les autres pelotons.
 
 ### Comptes nommés (v3.24, remplacent l'accès capitaine de la v3.16)
 - meta.comptes : [{ id, type: "admin" | "lecteur", nom, pub, kdf, iv, priv, defini, qui }] = même mécanisme que le secours
@@ -156,7 +159,10 @@ Ancien format 1 : { format, version: 1, kdf, iv, data } (relu seulement).
     NRBC (ANP, T3P, atmosphère viciée), Habillement (béret, veste, pantalon, gants,
     chaussures, casque, frag), Famas, HK, Glock, Autres armes (MAG, Minimi, 12,7, SCAR, MMP, Milan, Eryx), Divers
   - stats : true = répartition des valeurs dans le tableau de situation (tailles NRBC par défaut)
-- personnes : [{ id, v: { [champId]: valeur } }] (valeur vide = clé absente)
+- personnes : [{ id, v: { [champId]: valeur }, j? }] (valeur vide = clé absente)
+  j (v3.32) = jours d'activité { "AAAA-MM-JJ": type } (TYPES_JOURS : ins, ter, mis, sta, cer, aut), absent si vide ; hors de v (jamais
+  dans la fiche ni les exports Personnel) ; gardé par normalize (fiche), suit la fiche dans la partie de son peloton (decouper) ;
+  fusion jour par jour (fusionJours, le mien si changé des deux côtés, sans question).
 - listes : [{ id, nom, modifie, lignes: [{ brut, id }], champs: [champId], etat }]
   (listes préparées pour un week-end ; brut = ligne reçue, id = personne retenue ou "")
 - permisRegles : { [permisId]: [champIds] } — éligible si l'un des prérequis est détenu
@@ -294,6 +300,13 @@ Statuts : expiré (bad), à prévoir si moins de seuilAlerte(f) jours (warn),
   parseCell (import Excel / CSV), lireUIR et lireFiche ; memeValeur compare après réparation. Qualité : détail « → … (réparable) »
   et bouton #qu-tels « Réparer N numéros » (telsReparables : fiches + archives, un seul modif(), journal sans les valeurs).
 - Fiche : section repliable « Historique » (entrées du journal de la personne).
+- Page « Jours d'activité » (v3.32, ORGANISATION, #view-jours) — logique pure : joursPeriode (≤ JOURS_MAX = 366), plusJours,
+  appliquerJours(P, dates, type | "" = effacer), compterJours(p, année) (total, parType, parMois), anneesJours, fusionJours.
+  Frise : une ligne par personne (groupées escadron · peloton, parGrade), JOUR_PX = 8 px par jour, fond par mois (.jo-mois),
+  un <i> par jour saisi, barre dorée = aujourd'hui (joVersAujourdhui au changement de page). Cases à cocher (joSel) +
+  « Saisir des jours… » ou clic sur la frise → #dlg-jours (du / au, type ou « Effacer ces jours ») ; un seul modif() par saisie.
+  Administrateur : tout, modifiable ; lecture complète : tout, lecture seule ; chef : son peloton, modifiable. Export Excel :
+  feuille « Jours AAAA » (par mois, par type) + « Détail AAAA » (un jour par ligne). Démo : jours tirés par un prng à part (r3).
 - Écran de verrouillage (pas de nom à saisir depuis la v3.24 : il vient du compte) : ouvrir un fichier existant, en créer un nouveau, ou « Essayer avec des données
   fictives » (donneesDemo : générateur reproductible, noms fictifs, mails @example.org ;
   mot de passe si on l'enregistre : demonstration)
@@ -360,6 +373,8 @@ Statuts : expiré (bad), à prévoir si moins de seuilAlerte(f) jours (warn),
 - En-tête : date du dernier enregistrement (meta.modifie) ; à l'ouverture, date de
   modification du fichier choisi (métadonnée système, lisible sans mot de passe)
 - Stats NRBC : répartition des tailles (cliquable → filtre « = valeur »), atmosphère viciée
+- Préparer une liste (v3.32) : lsMemo (en mémoire, jamais enregistré) = ligne reçue (cleLigne) → personne choisie à la main ;
+  réappliqué par lancerRecherche (appliquerMemo), vidé en quittant la page (setView) et au verrouillage (viderAffichage).
 - Page « Préparer une liste » : coller ou charger (xlsx/csv) une liste grade / nom / prénom,
   rapprochement automatique (ordre libre, accents/casse ignorés ; ambigu, introuvable,
   doublon signalés, correction manuelle : menu groupé par grade décroissant puis nom), choix des champs par groupe, export CSV
@@ -414,6 +429,9 @@ Statuts : expiré (bad), à prévoir si moins de seuilAlerte(f) jours (warn),
   REO, NRBC / CATI (une feuille par peloton). Bandeaux marine / or, dates à échéance en
   couleur (rouge expiré, orange à prévoir, vert à jour), lignes alternées, volets figés,
   impression paysage ajustée à la largeur. Avertissement « non chiffré » avant chaque export.
+  v3.32 : la date seule suffit (rouge = plus valable) + légende (legendeXlsx sous le tableau : liste préparée, NRBC / CATI /
+  Habillement ; feuilleLegende en 2e feuille pour l'export Personnel, la 1re reste réimportable). Colonne « État » en texte de la
+  liste préparée décochée par défaut (enregistrée dans la liste : etatCol ; l'ancien « etat » est ignoré).
 - Export CSV brut (page Personnel) conservé, compatible Excel FR (BOM UTF-8, ;)
 
 ### Style
@@ -452,6 +470,13 @@ Polices Barlow / Barlow Condensed. Couleurs de statut : vert, ambre, rouge, gris
   Dans le scénario : quand(cond, max) vérifie toutes les 10 ms, attendre(ms) attend vraiment. Durée ~30 s (dont 25 s
   d'attente de l'enregistrement automatique).
 - Lancer les deux après chaque évolution. Ne jamais mettre de données réelles dans tests/.
+
+## Intégration continue (v3.32, .github/workflows/suivi.yml)
+- À chaque push / pull request touchant suivi/ : .github/scripts/version-suivi.mjs verifier (VERSION = 1re entrée de NOUVEAUTES ;
+  VERSION augmentée si suivi/index.html a changé depuis la dernière étiquette suivi-v*), csp --verifier, run.mjs, ui.mjs (Chrome
+  du runner Ubuntu, --no-sandbox si CI ; en CI, Chrome introuvable = échec).
+- Sur master, tests verts et VERSION pas encore publiée : étiquette + release GitHub « suivi-vX.Y », notes = NOUVEAUTES de la version.
+  La version n'est jamais incrémentée par la CI (le texte des Nouveautés est écrit à la main).
 
 ## Limites connues
 - Pas de temps réel : les modifications des autres arrivent par l'actualisation (30 s + délai de synchronisation

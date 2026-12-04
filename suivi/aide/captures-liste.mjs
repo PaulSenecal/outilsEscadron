@@ -106,6 +106,9 @@ export const CAPTURES = [
       P.push({ id: "aide-doublon", v: { ...P[3].v } }); setView("qualite");`,
     encadres: [["#qu-resume", 1], ["#qualite table", 2, { marge: 2 }], ["#qu-tels", 3]], apres: neuf },
 
+  { nom: "jours", avant: `${demo} joSel.clear(); setView("jours");`,
+    encadres: [["#jo-annee", 1, { cote: "dessus" }], ["#jo-saisir", 2, { cote: "droite" }], ["#jo-resume .legende", 3, { cote: "dedans" }], ["#jours .jo-row[data-id] .jo-frise", 4, { cote: "dessous" }]] },
+
   /* ---------- CDU et adjoints (lecture complète) ---------- */
   { nom: "lecteur-accueil", avant: `${lecteur} setView("accueil");`, encadres: [["#role-badge", 1, { cote: "droite" }], [".topbar-actions", 2]] },
   { nom: "lecteur-fiche", avant: `${lecteur} setView("perso"); ficheOnglet = "tirs"; openPerson(${exemple}.id); $("#p-body").scrollTop = 0;`,
@@ -118,6 +121,11 @@ export const CAPTURES = [
   { nom: "chef-fiche", avant: `${chef} setView("perso"); ficheOnglet = "tirs";
       openPerson((state.data.personnes.find(p => statusOf(p, champById("famas_b")).k === "bad") || state.data.personnes[0]).id); $("#p-body").scrollTop = 0;`,
     encadres: [["#p-bandeau", 1], ["#dlg-person [data-close]", 2]], apres: `ficheOnglet = "essentiel";` },
+  { nom: "chef-jours", avant: `${chef} joSel.clear(); setView("jours"); [...document.querySelectorAll("#jours [data-sel]")].slice(0, 3).forEach(c => joSel.add(c.dataset.sel)); renderJours();`,
+    encadres: [["#jours .jo-head .jo-nom input", 1, { cote: "droite" }], ["#jo-saisir", 2, { cote: "dessous" }], ["#jours .jo-row[data-id] .jo-frise", 3, { cote: "dessous" }]] },
+  { nom: "chef-jours-saisie", avant: `${chef} setView("jours"); ouvrirJours([...joSel].length ? [...joSel] : [state.data.personnes[0].id]);
+      $("#jr-debut").value = new Date().getFullYear() + "-03-14"; $("#jr-fin").value = new Date().getFullYear() + "-03-15"; majJrResume();`,
+    encadres: [["#jr-debut", 1, { cote: "dessus" }], ["#jr-types", 2, { cote: "droite" }], ["#jr-ok", 3, { cote: "dessus" }]], zone: "#dlg-jours", apres: `joSel.clear(); ${neuf}` },
   { nom: "chef-mails", avant: `${chef} setView("perso"); ouvrirMails(); $("#mails-cat").value = ""; mailsRender();`,
     encadres: [["#mails-cat", 1], ["#mails-ecrire", 2, { cote: "dessus" }]], apres: neuf },
 ];

@@ -13,7 +13,7 @@
 <header class="entete"><div class="int">
   <div class="fil"><a href="./">Aide</a> · Chefs de peloton</div>
   <h1>Guide du chef de peloton</h1>
-  <p>Pour les chefs de peloton (et leurs chefs de groupe) : la situation de votre peloton, en consultation.
+  <p>Pour les chefs de peloton (et leurs chefs de groupe) : la situation de votre peloton, en consultation, et la saisie des jours d'activité.
     Les images montrent des données fictives.</p>
   <div class="actions-haut"><a class="btn" href="pdf/guide-chef.pdf" download>Télécharger le PDF</a><a class="btn clair" href="../">Ouvrir l'outil</a></div>
 </div></header>
@@ -24,6 +24,7 @@
   <li><a href="#ecran">Votre peloton en un coup d'œil</a></li>
   <li><a href="#afaire">Qui doit refaire quoi</a></li>
   <li><a href="#cati">Les tirs du peloton (CATI)</a></li>
+  <li><a href="#jours">Les jours d'activité du peloton</a></li>
   <li><a href="#fiche">Consulter une personne</a></li>
   <li><a href="#mails">Adresses mail</a></li>
   <li><a href="#exporter">Imprimer, exporter</a></li>
@@ -46,7 +47,7 @@
   <h2>2. Votre peloton en un coup d'œil</h2>
   <figure><img src="img/chef-accueil.png" alt="Accueil d'un chef de peloton"></figure>
   <ol class="reperes">
-    <li>Votre accès : peloton, escadron, lecture seule. Les pages de suivi montrent votre peloton ; le REO (tous les escadrons) et « Préparer une liste » (tout le personnel) vont au-delà. Vous ne pouvez rien modifier.</li>
+    <li>Votre accès : peloton, escadron, lecture seule. Les pages de suivi montrent votre peloton ; le REO (tous les escadrons) et « Préparer une liste » (tout le personnel) vont au-delà. Vous ne pouvez rien modifier, sauf les jours d'activité (étape 5).</li>
     <li>Les chiffres de votre peloton : effectif, taux de validité, dates expirées, à renouveler. Cliquez pour voir les personnes concernées.</li>
   </ol>
 </section>
@@ -76,8 +77,27 @@
   <p>Même présentation pour <b>NRBC</b> et <b>Habillement</b> (tailles du peloton) et <b>Permis</b>.</p>
 </section>
 
+<section class="etape" id="jours">
+  <h2>5. Les jours d'activité du peloton</h2>
+  <p>Page <b>Jours d'activité</b> : une frise de l'année par personne, un carré de couleur pour chaque jour fait. C'est la <b>seule chose que vous pouvez modifier</b> : vous saisissez les jours de votre peloton.</p>
+  <figure><img src="img/chef-jours.png" alt="Frise des jours d'activité du peloton"></figure>
+  <ol class="reperes">
+    <li>Cochez les personnes présentes (la case du haut coche tout le monde affiché ; la recherche aide à trouver un nom).</li>
+    <li><span class="bouton">Saisir des jours…</span> pour les personnes cochées.</li>
+    <li>Ou cliquez directement sur un jour de la frise d'une personne. Le total de l'année est à gauche ; survolez un carré pour voir la date et l'activité.</li>
+  </ol>
+  <figure class="etroit"><img src="img/chef-jours-saisie.png" alt="Saisie des jours : dates, activité"></figure>
+  <ol class="reperes">
+    <li>La date, ou une période (du… au…) : un week-end, une mission de dix jours…</li>
+    <li>L'activité : chaque type a sa couleur. « Effacer ces jours » retire une saisie faite par erreur.</li>
+    <li><span class="bouton">Enregistrer ces jours</span>, puis <span class="bouton">Enregistrer</span> en haut (ou attendez l'enregistrement automatique).</li>
+  </ol>
+  <div class="encart important"><strong>Pour pouvoir enregistrer</strong>Le fichier doit vous être partagé sur le Google Drive en <b>Éditeur</b> (demandez-le au secrétariat). Ouvrez-le dans Chrome ou Edge depuis le dossier Google Drive de l'ordinateur.</div>
+  <p><span class="bouton">Exporter ▾</span> › Excel : le total de jours par mois et par activité, et le détail jour par jour.</p>
+</section>
+
 <section class="etape" id="fiche">
-  <h2>5. Consulter une personne</h2>
+  <h2>6. Consulter une personne</h2>
   <p>Page <b>Personnel</b> (recherche par nom), ou un clic sur une ligne dans À faire ou CATI.</p>
   <figure><img src="img/chef-fiche.png" alt="Fiche en lecture seule"></figure>
   <ol class="reperes">
@@ -87,7 +107,7 @@
 </section>
 
 <section class="etape" id="mails">
-  <h2>6. Adresses mail</h2>
+  <h2>7. Adresses mail</h2>
   <p>Personnel › <span class="bouton">Actions ▾</span> › <b>Adresses mail</b> : les adresses de votre peloton, par catégorie.</p>
   <figure><img src="img/chef-mails.png" alt="Adresses mail du peloton"></figure>
   <ol class="reperes">
@@ -97,17 +117,17 @@
 </section>
 
 <section class="etape" id="exporter">
-  <h2>7. Imprimer, exporter</h2>
+  <h2>8. Imprimer, exporter</h2>
   <p>Chaque page a un menu <span class="bouton">Exporter ▾</span> : Excel mis en forme, ou Imprimer / PDF (pratique pour afficher la situation des tirs du peloton).</p>
   <div class="encart important"><strong>Un export n'est pas chiffré</strong>Un Excel ou un PDF exporté est lisible par n'importe qui : ne le laissez pas traîner et supprimez-le après usage.</div>
 </section>
 
 <section class="etape" id="securite">
-  <h2>8. Verrouiller, corrections</h2>
+  <h2>9. Verrouiller, corrections</h2>
   <ul>
     <li><span class="bouton">Verrouiller</span> en quittant le poste. Après 15 minutes sans activité, l'écran se verrouille tout seul : retapez votre mot de passe pour reprendre.</li>
     <li>Ne prêtez pas le mot de passe du peloton en dehors des chefs de groupe, et ne l'écrivez pas dans un mail.</li>
-    <li><b>Une date fausse, un tir pas enregistré, un numéro à changer ?</b> Envoyez la correction au secrétariat (nom, ce qui est faux, la bonne valeur) : vous ne pouvez pas modifier les fiches.</li>
+    <li><b>Une date fausse, un tir pas enregistré, un numéro à changer ?</b> Envoyez la correction au secrétariat (nom, ce qui est faux, la bonne valeur) : vous ne pouvez pas modifier les fiches (seulement les jours d'activité).</li>
   </ul>
   <figure class="etroit"><img src="img/verrouillage.png" alt="Session verrouillée"></figure>
   <ol class="reperes"><li>Votre mot de passe.</li><li><span class="bouton">Reprendre la session</span>.</li></ol>

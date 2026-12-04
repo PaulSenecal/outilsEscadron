@@ -12,7 +12,7 @@ const CHROME = process.env.CHROME || [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"
 ].find(p => fs.existsSync(p));
-if (!CHROME) { console.log("Chrome introuvable : test d'interface ignoré (définir CHROME=…)."); process.exit(0); }
+if (!CHROME) { console.log("Chrome introuvable : test d'interface ignoré (définir CHROME=…)."); process.exit(process.env.CI ? 1 : 0); }   // en CI : échec
 
 // Scénario exécuté dans la page. Chaque étape ajoute un résultat ; toute erreur JavaScript est relevée.
 const scenario = `
@@ -64,6 +64,35 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   setView("todo");
   verif("À faire : personnes concernées", document.querySelectorAll("#todo tbody tr").length > 0, document.querySelectorAll("#todo tbody tr").length);
   clic("#td-export"); verif("À faire : export Excel", dl.at(-1)?.startsWith("a-faire"), dl.at(-1));
+
+  // Jours d'activité (v3.32) : frise, clic sur un jour, effacer, export
+  setView("jours");
+  const joLigne = document.querySelector("#jours .jo-row[data-id]"), joP = state.data.personnes.find(p => p.id === joLigne.dataset.id);
+  verif("Jours : frise de l'année et légende", document.querySelectorAll("#jours .jo-row[data-id]").length > 0 && document.querySelectorAll("#jours .jo-frise i").length > 0
+    && $("#jo-resume").textContent.includes("Terrain"));
+  const fr = joLigne.querySelector(".jo-frise"), rc = fr.getBoundingClientRect(), an = new Date().getFullYear();
+  fr.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rc.left + 9 * JOUR_PX + 3, clientY: rc.top + 5 }));
+  verif("Jours : clic sur un jour = saisie pour cette personne, à cette date", $("#dlg-jours").open && $("#jr-debut").value === an + "-01-10" && $("#jr-qui").textContent === nomPersonne(joP.v), $("#jr-debut").value);
+  valeur("#jr-fin", an + "-01-12"); document.querySelector('#jr-types input[value="sta"]').click(); $("#form-jours").requestSubmit();
+  verif("Jours : période saisie", ["10", "11", "12"].every(x => joP.j[an + "-01-" + x] === "sta") && state.dirty && state.data.journal.at(-1).quoi.startsWith("Jours d'activité : Stage"));
+  ouvrirJours([joP.id], an + "-01-11"); document.querySelector('#jr-types input[value=""]').click(); $("#form-jours").requestSubmit();
+  verif("Jours : effacer un jour", !(an + "-01-11" in joP.j) && joP.j[an + "-01-12"] === "sta");
+  annuler();
+  verif("Jours : annuler", state.data.personnes.find(p => p.id === joP.id).j[an + "-01-11"] === "sta");
+  clic("#jo-export"); verif("Jours : export Excel", dl.at(-1)?.startsWith("jours-" + an), dl.at(-1));
+
+  // Préparer une liste (v3.32) : une correction faite à la main est retenue quand on relance la recherche, oubliée en quittant la page
+  setView("liste"); resetListe();
+  const lsP = state.data.personnes[3];
+  $("#ls-texte").value = "SGT INCONNU-DU-FICHIER Paul"; clic("#ls-go");
+  const lsSel = document.querySelector("#ls-match select");
+  verif("Liste : nom introuvable", ls.lignes[0].etat === "absent");
+  lsSel.value = lsP.id; lsSel.dispatchEvent(new Event("change", { bubbles: true }));
+  $("#ls-texte").value = "SGT INCONNU-DU-FICHIER Paul\\n" + lsP.v.nom + " " + lsP.v.prenom; clic("#ls-go");
+  verif("Liste : correction retenue en relançant la recherche", ls.lignes[0].choix === lsP.id && ls.lignes[0].etat === "manuel");
+  setView("accueil"); setView("liste"); clic("#ls-go");
+  verif("Liste : correction oubliée après avoir quitté la page", ls.lignes[0].etat === "absent");
+  resetListe();
 
   // Séance
   setView("perso"); clic("#btn-seance");
@@ -466,7 +495,7 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   $("#dlg-person").close();
   await save();
   verif("Chef : aucune modification ni enregistrement", miens[0].v.gant === gantAvant && !state.dirty && pc.length === 1
-    && !visible("#btn-add") && !visible("#btn-seance") && !visible("#btn-save"));
+    && !visible("#btn-add") && !visible("#btn-seance") && visible("#btn-save"));
   // v3.31 : REO complet (tous les escadrons) et « Préparer une liste » sur tout le personnel, fiches des autres en lecture seule
   const autreP = state.data.autres.find(p => p.v.escadron !== pChef.escadron);
   verif("Chef : tout le reste du personnel en lecture", miens.length + state.data.autres.length === total && !!autreP);
@@ -480,7 +509,19 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   verif("Chef : liste préparée avec tout le personnel", personnesListe().map(p => p.id).includes(autreP.id) && personnesListe().length === 2);
   openPerson(autreP.id);
   verif("Chef : fiche d'un autre peloton en lecture seule", $("#dlg-person").open && fige("gant") && !visible("#p-valider"));
-  $("#dlg-person").close(); resetListe(); setView("accueil");
+  $("#dlg-person").close(); resetListe();
+  // v3.32 : le chef saisit et enregistre les jours d'activité de son peloton (et rien d'autre)
+  setView("jours");
+  verif("Chef : jours d'activité de son peloton seulement", document.querySelectorAll("#jours .jo-row[data-id]").length === miens.length && visible("#jo-saisir"));
+  const jourChef = (new Date().getFullYear()) + "-02-14";
+  document.querySelector('#jours [data-sel="' + CSS.escape(miens[0].id) + '"]').click();
+  verif("Chef : personne cochée", joSel.has(miens[0].id) && !$("#jo-saisir").disabled);
+  clic("#jo-saisir"); valeur("#jr-debut", jourChef); valeur("#jr-fin", jourChef);
+  document.querySelector('#jr-types input[value="mis"]').click(); $("#form-jours").requestSubmit();
+  verif("Chef : jour saisi", miens[0].j?.[jourChef] === "mis" && state.dirty && !$("#dlg-jours").open && document.querySelector('#jours .jo-row[data-id="' + CSS.escape(miens[0].id) + '"] .jo-frise i'));
+  await save(); await quand(() => !state.dirty, 60000);
+  verif("Chef : jours enregistrés dans sa partie", pc.length === 2 && !state.dirty, pc.length);
+  joSel.clear(); setView("accueil");
   clic("#btn-seance"); openPerson(null); clic("#btn-lot");
   verif("Chef : séance et nouvelle fiche refusées", !$("#dlg-seance").open && !$("#dlg-person").open && !$("#dlg-lot").open && !visible("#btn-lot"));
   clic("#btn-champs"); clic("#btn-import");
@@ -494,7 +535,7 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   pending = { text: pc.at(-1), handle: null, name: "pc.json", date: Date.now() };
   $("#pw-open").value = "demonstration"; $("#form-open").requestSubmit(); await quand(() => state.data && $("#lock").hidden, 60000);
   verif("Mot de passe commun : tout le fichier, sans modification du chef", !state.role && !state.compte && state.kek && state.auteur === "Mot de passe commun" && state.data.personnes.length === total
-    && state.data.personnes.find(p => p.id === miens[0].id).v.gant === gantAvant && $("#role-badge").hidden && !$("#btn-champs").hidden
+    && state.data.personnes.find(p => p.id === miens[0].id).v.gant === gantAvant && state.data.personnes.find(p => p.id === miens[0].id).j?.[jourChef] === "mis" && $("#role-badge").hidden && !$("#btn-champs").hidden
     && !document.body.classList.contains("lecture-seule") && visible("#btn-add"));
   clic("#btn-journal"); valeur("#journal-acces", "Administrateur");
   const lignes = [...document.querySelectorAll("#journal-list .journal-row")];
@@ -568,7 +609,8 @@ fs.writeFileSync(fichier, page);
 // Chrome piloté par son protocole de débogage, en temps réel : on attend que le scénario ait vraiment fini (data-fini),
 // au lieu d'un budget de temps virtuel qui pouvait s'épuiser d'un coup en plein chiffrement.
 const LIMITE = 180000;
-const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", `--user-data-dir=${tmp}`, "--remote-debugging-port=0", "file://" + fichier],
+// En intégration continue (GitHub Actions, Ubuntu) le bac à sable de Chrome n'est pas toujours disponible
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", ...(process.env.CI ? ["--no-sandbox"] : []), `--user-data-dir=${tmp}`, "--remote-debugging-port=0", "file://" + fichier],
   { stdio: "ignore" });
 const pause = ms => new Promise(r => setTimeout(r, ms));
 function fini(res, info) {
