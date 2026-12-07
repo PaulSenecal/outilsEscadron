@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Politique de sécurité : aucune requête réseau (sauf Google Fonts), seul le script de ce fichier peut s'exécuter
      (empreinte sha256 : après toute modification du script, lancer « node tests/csp.mjs » pour la mettre à jour). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y/OL5ufcYJuI6WY2WDvCFejARc9v86zoAfkfDt+U1sw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GI6gSNGWxUdE1RLc0M75rWr7RdZRnIDRHBiDjCZvdlE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Suivi du personnel</title>
 <meta name="theme-color" content="#0B1629">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313233F'/%3E%3Cpath d='M32 9l18 7v13c0 12-8 21-18 26-10-5-18-14-18-26V16z' fill='none' stroke='%23C9A227' stroke-width='4'/%3E%3Ccircle cx='32' cy='27' r='6' fill='%23C9A227'/%3E%3Cpath d='M21 44c2-7 6-10 11-10s9 3 11 10' fill='%23C9A227'/%3E%3C/svg%3E">
@@ -127,7 +127,45 @@ a{color:var(--navy)}
 .lock-demo{padding:0 28px 24px;margin-top:-8px;text-align:center}
 .lock-demo .btn{width:100%;justify-content:center;border-style:dashed}
 .session-msg{margin:0;padding:10px 12px;background:var(--warn-bg);border-radius:6px;font-size:14px}
-.lecture-seule:not(.chef) :is(#btn-save, #btn-undo){display:none!important}
+.lecture-seule:not(.chef):not(.notes-tir) :is(#btn-save, #btn-undo){display:none!important}
+.lecture-seule:not(.notes-tir) :is(#nt-nouvelle){display:none!important}
+/* Notes de tir (v3.33) */
+.nt-arme{border:1px solid var(--line);border-radius:10px;padding:8px 12px 10px;margin:10px 0;background:var(--surface)}
+.nt-arme h4{font-family:var(--cond);font-size:18px;font-weight:700;color:var(--navy);margin:0 0 6px;letter-spacing:.3px}
+.nt-arme h4 small{font-family:var(--body);font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
+.nt-scroll{overflow-x:auto}
+.nt-tbl{width:auto;min-width:100%}
+.nt-tbl td,.nt-tbl th{white-space:nowrap;padding-top:3px;padding-bottom:3px}
+.nt-tbl th.nt-nom{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;font-weight:400;box-shadow:1px 0 0 var(--line)}
+.nt-tbl thead th.nt-nom{font-weight:600}
+.nt-tbl .nt-num{display:inline-block;min-width:1.6em;color:var(--muted);font-size:12px}
+.nt-tbl td.nt-c,.nt-tbl td.nt-vide,.nt-tbl th.nt-mod{text-align:center}
+.nt-c{position:relative}
+.nt-c input{width:4.4em;text-align:center;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;border:1px solid transparent;border-radius:6px;padding:4px 2px}
+.nt-c.ok input,.nt-c.ok strong{background:var(--ok-bg);color:var(--ok)} .nt-c.bad input,.nt-c.bad strong{background:var(--bad-bg);color:var(--bad)}
+.nt-c strong{display:inline-block;min-width:3.2em;padding:4px 6px;border-radius:6px}
+.nt-c input:hover{border-color:var(--line)} .nt-c input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.nt-c .nt-x,.nt-tbl .nt-sortir{border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:4px;font-size:13px}
+.nt-c .nt-x{visibility:hidden} .nt-c:hover .nt-x,.nt-c:focus-within .nt-x{visibility:visible}
+@media (hover:none){.nt-c .nt-x{visibility:visible}}
+.nt-c .nt-x:hover,.nt-tbl .nt-sortir:hover{color:var(--bad);background:var(--bad-bg)}
+.nt-vide .nt-tire{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:6px;padding:4px 14px;cursor:pointer}
+.nt-vide .nt-tire:hover{border-color:var(--gold);color:var(--ink)}
+.nt-arme h4 .bad{color:var(--bad)}
+.nt-tbl tbody tr:last-child > *{border-bottom:0}
+.nt-ajouts{margin-top:8px} .nt-ajouts summary{cursor:pointer;color:var(--navy);font-weight:500}
+.nt-ajouts > div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .nt-ajouts .btn{padding:3px 10px;font-size:13px}
+.nt-lieu{display:flex;gap:6px;align-items:end}
+/* Suggestions de personnes sous un champ texte (moniteurs, signataire) */
+.sugg-wrap{position:relative}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 2px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+  box-shadow:0 12px 30px rgba(11,22,41,.18);padding:4px;z-index:40;display:grid;max-height:260px;overflow:auto}
+.sugg[hidden]{display:none}
+.sugg button{border:0;background:none;text-align:left;padding:7px 9px;border-radius:6px;cursor:pointer;color:var(--ink);display:flex;justify-content:space-between;gap:10px}
+.sugg button small{color:var(--muted)}
+.sugg button:hover,.sugg button.actif{background:var(--paper)}
+.nt-lieu select{flex:1}
+#nt-liste tbody tr{cursor:pointer}
 .lecture-seule :is(#btn-add, #btn-seance, #ls-save, #ls-del, #btn-del, #btn-archiver, #p-valider, [data-clic="#btn-add"], [data-clic="#btn-seance"], #btn-lot, #se-creer-wrap, [data-clic="#btn-import"], [data-act="add"], [data-act="import"], [data-restaurer], [data-purger]){display:none!important}
 .demo-badge{background:var(--gold);color:var(--navy-2);font-weight:700;padding:1px 8px;border-radius:999px;font-size:12px}
 .acces-row{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -590,6 +628,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
       <p class="sb-sec">Suivi</p>
       <button type="button" data-view="todo">À faire<span class="sb-badge" id="nav-todo" hidden title="Personnes avec au moins une date expirée"></span></button>
       <button type="button" data-view="cati">CATI (tirs)</button>
+      <button type="button" data-view="tir">Notes de tir</button>
       <button type="button" data-view="nrbc">NRBC</button>
       <button type="button" data-view="habillement">Habillement</button>
       <button type="button" data-view="permis">Permis</button>
@@ -779,6 +818,24 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
       <div id="todo" class="reo-wrap"></div>
     </section>
 
+    <!-- ============ Notes de tir (v3.33) ============ -->
+    <section id="view-tir" hidden>
+      <div class="toolbar no-print">
+        <label class="fld"><span>Rechercher</span><input type="search" id="nt-q" placeholder="Lieu, module, moniteur, tireur…" autocomplete="off"></label>
+        <label class="fld"><span>État</span><select id="nt-etat"><option value="">Toutes</option><option value="brouillon">En cours</option><option value="valide">Validées</option></select></label>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-gold" id="nt-nouvelle">Nouvelle note de tir…</button>
+        <div class="dd">
+          <button type="button" class="btn dd-btn" aria-haspopup="menu" aria-expanded="false">Actions ▾</button>
+          <div class="dd-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="nt-doc-reglages">Signature du document Word…</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Chaque module est noté sur 50 : reçu à partir de 40, sinon échec. Un tireur qui n'a pas fait un module : ✕ dans sa case (« Non tiré »). En validant une note, la date des modules réussis est mise à jour dans les fiches. « Télécharger les PV (Word) » prépare un PV par arme, avec une annexe par module.</p>
+      <div id="nt-liste" class="reo-wrap"></div>
+    </section>
+
     <!-- ============ Jours d'activité ============ -->
     <section id="view-jours" hidden>
       <div class="toolbar no-print">
@@ -903,6 +960,89 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
     <div class="dlg-foot">
       <button type="button" class="btn" data-close>Annuler</button>
       <button type="submit" class="btn btn-gold" id="se-ok" disabled>Enregistrer la séance</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ Note de tir (v3.33) ============ -->
+<dialog id="dlg-note" class="wide">
+  <form id="form-note" autocomplete="off">
+    <div class="dlg-head"><h2 id="nt-titre">Note de tir</h2><p id="nt-sous-titre"></p></div>
+    <div class="dlg-body">
+      <div class="fgrid">
+        <label class="fld"><span>Date du tir</span><input type="date" id="nt-date" required></label>
+        <div class="fld"><span>Lieu</span><div class="nt-lieu"><select id="nt-lieu" aria-label="Lieu"></select>
+          <button type="button" class="btn" id="nt-lieu-btn" title="Ajouter un lieu à la liste">+ Lieu</button></div></div>
+        <div class="fld"><span>Moniteur(s) <small>(tapez un nom)</small></span><div class="sugg-wrap"><input type="text" id="nt-moniteurs" placeholder="Ex. SGT DUPONT, MDL MARTIN" autocomplete="off" aria-label="Moniteurs" aria-autocomplete="list"></div></div>
+      </div>
+      <div class="fgrid" id="nt-lieu-ajout" hidden>
+        <label class="fld"><span>Nouveau lieu</span><input type="text" id="nt-lieu-nouveau" placeholder="Ex. Champ de tir de Mourmelon"></label>
+        <div class="fld"><span>&nbsp;</span><div class="nt-lieu"><button type="button" class="btn btn-gold" id="nt-lieu-ok">Ajouter ce lieu</button><button type="button" class="btn" id="nt-lieu-annuler">Annuler</button></div></div>
+      </div>
+      <p class="subhead">Modules tirés (cochez-en un ou plusieurs)</p>
+      <div id="nt-champs" class="ls-champs"></div>
+      <div id="nt-saisie">
+        <p class="subhead">Les tireurs</p>
+        <div class="toolbar" style="margin:0">
+          <label class="fld"><span>Escadron</span><select id="nt-esc"></select></label>
+          <label class="fld" id="nt-cible-fld" hidden><span>Ajouter pour</span><select id="nt-cible" title="Arme tirée par les personnes que vous ajoutez"></select></label>
+          <label class="fld" style="flex:1"><span>Rechercher (nom, prénom, SAP)</span><input type="search" id="nt-cherche" placeholder="Tapez au moins 2 lettres…" autocomplete="off"></label>
+        </div>
+        <div id="nt-trouves"></div>
+        <details id="nt-coller"><summary>Ou coller une liste de noms…</summary>
+          <label class="fld"><span>Une personne par ligne (grade, nom, prénom — ou juste le nom)</span><textarea id="nt-texte" rows="4"></textarea></label>
+          <div class="toolbar" style="margin:0"><button type="button" class="btn" id="nt-go">Rechercher ces personnes</button></div>
+          <div id="nt-match"></div>
+        </details>
+      </div>
+      <p class="subhead">Résultats</p>
+      <div id="nt-tbl"></div>
+      <p class="hint" id="nt-resume"></p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-danger left" id="nt-suppr" hidden>Supprimer</button>
+      <button type="button" class="btn" data-close>Fermer</button>
+      <button type="button" class="btn" id="nt-word" title="Un PV par arme (une annexe par module), au format Word">Télécharger les PV (Word)</button>
+      <button type="button" class="btn" id="nt-mail" title="Envoyer les PV par mail">Envoyer par mail…</button>
+      <button type="button" class="btn" id="nt-brouillon">Enregistrer (en cours)</button>
+      <button type="submit" class="btn btn-gold" id="nt-valider">Valider la note</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-nt-mail">
+  <form id="form-nt-mail" autocomplete="off">
+    <div class="dlg-head"><h2>Envoyer les PV par mail</h2><p>Une page web ne peut pas joindre un fichier à un mail : les PV sont téléchargés, puis votre messagerie s'ouvre avec le message prêt ; il reste à y joindre les fichiers.</p></div>
+    <div class="dlg-body">
+      <p class="hint" id="nm-fichiers"></p>
+      <div class="fgrid">
+        <label class="fld" style="grid-column:1/-1"><span>À <small>(séparés par « ; » — réglage par défaut : Actions › Signature du document Word)</small></span><input type="text" id="nm-a"></label>
+        <label class="fld" style="grid-column:1/-1"><span>Objet</span><input type="text" id="nm-objet"></label>
+        <label class="fld" style="grid-column:1/-1"><span>Message</span><textarea id="nm-corps" rows="7"></textarea></label>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Annuler</button>
+      <button type="button" class="btn" id="nm-partager" hidden title="Partage du système : Outlook, Mail… avec les fichiers déjà joints">Partager les fichiers…</button>
+      <button type="submit" class="btn btn-gold">Télécharger et ouvrir la messagerie</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlg-note-doc">
+  <form id="form-note-doc" autocomplete="off">
+    <div class="dlg-head"><h2>Document Word des notes de tir</h2><p>Signature et pied de page du compte rendu. Le champ « Signataire » propose le commandant d'unité (fiches dont l'emploi CARTEC est « Commandant d'unité ») : choisissez-le ou tapez un autre nom, puis ajoutez « ® » si besoin. Ces informations sont chiffrées dans le fichier, comme le reste : elles ne sont jamais publiées avec l'outil.</p></div>
+    <div class="dlg-body">
+      <div class="fgrid">
+        <div class="fld"><span>Signataire : commandant d'unité <small>(après « Le »)</small></span><div class="sugg-wrap"><input type="text" id="nd-signataire" placeholder="Tapez un nom, ex. Capitaine® Prénom NOM" autocomplete="off" aria-label="Signataire" aria-autocomplete="list"></div></div>
+        <label class="fld"><span>Mention sous la fonction</span><input type="text" id="nd-mention" placeholder="Ex. par intérim. (vide si aucune)"></label>
+        <label class="fld"><span>Dossier suivi par</span><input type="text" id="nd-suivi" placeholder="Ex. CNE® NOM Prénom"></label>
+        <label class="fld"><span>Adresse mail (pied de page)</span><input type="text" id="nd-mail" placeholder="prenom.nom@intradef.gouv.fr"></label>
+        <label class="fld" style="grid-column:1/-1"><span>Envoi des PV par mail : destinataires <small>(séparés par « ; »)</small></span><input type="text" id="nd-envoi" placeholder="bureau.instruction@…; rrh@…"></label>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Annuler</button>
+      <button type="submit" class="btn btn-gold">Enregistrer</button>
     </div>
   </form>
 </dialog>
@@ -1228,6 +1368,987 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
 <div class="viz-tip" id="viz-tip" role="tooltip" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<!-- Modèle Word de la note de tir (.docx en base64, sans nom ni adresse : champs {{CLÉ}} remplis par l'outil) -->
+<script type="application/octet-stream" id="modele-note-tir">
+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
+KZ5GwIgkaSSpERVNR2RLIhI4RKew9YGyTNAI0v1GgzYP9oM2LBK4mquvQNQSFEpB0/x5x5zE0yDq
+ve1EoYY+i60tPtx4cf+6YiDGRer7RBPWrR6Jcaz+uQGH6Z8acJj+mQGH6Z8YCJzpqqIcTVNN5Wia
+KixH01RvmT511VuOpqnecjRN9Zaj9a+3ey/xyXGvY9x94G3lh7GOgLf2HgKbdgD6Nzf5mKlxZ0f2
+Q2QfdgYblT7Z00Lf5yJ0n4x7aZumb4CuvJGubj9X0IpWihek/eu7hqbL90o8Td5X4mnyvxKvvwd+
+oL1o1n97pyfdWaebpNGnuwtubftp1t/t74x20l9hlQNce1GszQ2aYTUo+Jb1dt9p6glWpexfsAqr
+v1sdRyWtxcshNZSSzc22RGkE1LunA4lo1va5N9J16PvhI3H1Ia6TKMy0Jrr8ZNLZ5a/2h50dezGA
+6N4TKBZXGB/sQ+8HuvNtL9DD29XZ3vZ8Q18H4939hxvjPjywLJRVjB7AizBJwr02zHyg8M+/ks1/
+6yngOc2RgydNT3uuafSIg608DY1MhhS6mpBoL9QLPC1tKMf7H/K0Ce3I1YN2F5Fs6UpCNCGu7f3B
+1+VbNC4+0vijoTfE8X6xI48NG+lyqnstYMKoYpxufiNO/1B3GxpaBo5+ThM+PMm7uv0ng2tw/bsJ
+Nbj+XQTOJm0emH41PGwNrv/D1uB0PezKt+PYk86wKuPpetwCT/fz9k/+crzQD6Nt6uurwAJQWw0W
+gNqqMPTTfRDrfGKOp/GBOZ7u59UoGY6nYcSO4/0t8lxtZHAwXUxwMF00cDBdHHAwrQT0X8AjgPVf
+xSOA9V/Kk4Fp6gIIYLp0prX51zQJJIDp0hkH06UzDqZLZxxMl86mlwbZbmknWF8TI0Dq0pwAqa+h
+CRKyP4SRHT1pgrzyyYOtYYA0Q7uLwi170SUMsjXeOrqz6SbR2dnO4HSR/CvZaCsaw9JZLg0jorbv
+h6GmsbWqweGW9aVtp8z4ix69i3Dn2w7Zhb5LIskztebL6+ytjePid58sufEedomx3pWj/SKMNTpp
+WSTsNbPTN2yqc2vSYvaBuF66LwoK37Wwpt2NJ8DYPG1c9SRqlrOOlvCe1mnLqpdcs5x3tIT3XHS0
+nALLNn+4tKPPjUKYt+mnzPEk4pu3ztsXxo23bRNSadkkwXmbimquYpw7DpstgOx08xm5fTfnkdtj
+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
+kQAAd29yZC9udW1iZXJpbmcueG1sUEsBAhQDFAAAAAgAlZCGXbGbAcDeEgAA5LoAAA8AAAAAAAAA
+AAAAAIAByKMAAHdvcmQvc3R5bGVzLnhtbFBLAQIUAxQAAAAIAJWQhl3NGaGpOQQAAAllAAAUAAAA
+AAAAAAAAAACAAdO2AAB3b3JkL3dlYlNldHRpbmdzLnhtbFBLAQIUAxQAAAAIAJWQhl29hGIjiQAA
+ANsAAAATAAAAAAAAAAAAAACAAT67AABjdXN0b21YbWwvaXRlbTIueG1sUEsBAhQDFAAAAAgAlZCG
+XbANSPvFAwAAIRMAABIAAAAAAAAAAAAAAIAB+LsAAHdvcmQvZm9udFRhYmxlLnhtbFBLAQIUAxQA
+AAAIAJWQhl0TbgCrRAEAAIMCAAARAAAAAAAAAAAAAACAAe2/AABkb2NQcm9wcy9jb3JlLnhtbFBL
+AQIUAxQAAAAIAJWQhl3/Vx1+0wEAAN4DAAAQAAAAAAAAAAAAAACAAWDBAABkb2NQcm9wcy9hcHAu
+eG1sUEsBAhQDFAAAAAgAlZCGXZcZGm5jAQAAagQAABMAAAAAAAAAAAAAAIABYcMAAGRvY1Byb3Bz
+L2N1c3RvbS54bWxQSwECFAMUAAAACACVkIZdWs8+RJEBAABABAAAGAAAAAAAAAAAAAAAgAH1xAAA
+Y3VzdG9tWG1sL2l0ZW1Qcm9wczEueG1sUEsBAhQDFAAAAAgAlZCGXb5UBCHVBQAA0R4AABMAAAAA
+AAAAAAAAAIABvMYAAGN1c3RvbVhtbC9pdGVtMS54bWxQSwECFAMUAAAACACVkIZddD85erwAAAAo
+AQAAHgAAAAAAAAAAAAAAgAHCzAAAY3VzdG9tWG1sL19yZWxzL2l0ZW0xLnhtbC5yZWxzUEsBAhQD
+FAAAAAgAlZCGXVyWJyK8AAAAKAEAAB4AAAAAAAAAAAAAAIABus0AAGN1c3RvbVhtbC9fcmVscy9p
+dGVtMi54bWwucmVsc1BLAQIUAxQAAAAIAJWQhl178wKjvAAAACgBAAAeAAAAAAAAAAAAAACAAbLO
+AABjdXN0b21YbWwvX3JlbHMvaXRlbTMueG1sLnJlbHNQSwECFAMUAAAACACVkIZdDMQakrwAAAAo
+AQAAHgAAAAAAAAAAAAAAgAGqzwAAY3VzdG9tWG1sL19yZWxzL2l0ZW00LnhtbC5yZWxzUEsBAhQD
+FAAAAAgAlZCGXWXo7hzrAAAATwEAABgAAAAAAAAAAAAAAIABotAAAGN1c3RvbVhtbC9pdGVtUHJv
+cHMyLnhtbFBLBQYAAAAAHgAeAM0HAADD0QAAAAA=
+</script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -1235,10 +2356,23 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const FORMAT = "suivi-personnel";
 const ITER = 600000;          // PBKDF2 (OWASP 2023). Un fichier plus ancien est relu avec ses itérations et mis à niveau au prochain enregistrement
 const SCHEMA = 9;
-const VERSION = "3.32";
+const VERSION = "3.33";
 /* Historique affiché par le bouton « Nouveautés » : à chaque évolution, incrémenter VERSION
    et ajouter une entrée EN TÊTE de cette liste. */
 const NOUVEAUTES = [
+  { v: "3.33", date: "06/12/2026", items: [
+    "Nouvelle page « Notes de tir » (menu Suivi) : date, lieu (liste avec « + Lieu » pour en ajouter un), moniteurs, et les modules tirés à cocher (plusieurs possibles : Bravo et Charlie, Famas et HK…).",
+    "Tireurs : recherchez-les dans le personnel des escadrons (nom, prénom ou SAP, filtre par escadron) et cliquez sur « Ajouter », ou collez une liste de noms et confirmez. Le tableau se prépare tout seul (SAP, grade, nom, prénom, unité) : il ne reste qu'à régler les notes, qui partent de 50 et se règlent de 5 en 5.",
+    "Tableau des notes rangé par arme, comme les PV : une partie Famas, une partie HK… Chaque tireur n'apparaît que dans les armes qu'il a tirées. Séance mixte (certains au Famas seul, d'autres au Famas et au HK) : choisissez l'arme dans « Ajouter pour », ou reprenez d'un clic les tireurs déjà notés (« Tous » ou un par un). La croix d'une ligne retire le tireur de cette arme seulement.",
+    "Notes plus simples à saisir : la case est verte (reçu) ou rouge (échec) ; tapez la note (arrondie de 5 en 5) puis Entrée pour passer au tireur suivant. Un module non tiré s'affiche « — » (cliquez pour le noter). Le nom reste visible quand le tableau défile sur le côté.",
+    "Qui saisit les notes de tir : les administrateurs, les moniteurs de tir et la lecture complète (commandant d'unité, adjoints), qui créent, modifient et valident les notes (le reste du fichier reste en lecture seule pour eux). Les chefs de peloton ne voient pas les notes de tir.",
+    "Chaque module est noté sur 50 : reçu à partir de 40, sinon « Échec ». En validant la note, la date des modules réussis est mise à jour dans les fiches (et le « Dernier tir » de l'arme).",
+    "Un tireur qui ne fait pas tous les modules de la séance (ex. un jeune qui ne tire que le Famas pendant une séance Famas + Glock) : cliquez sur ✕ dans la case du module qu'il n'a pas tiré (« Non tiré »). Il n'est ni reçu ni en échec à ce module et n'apparaît pas dans son annexe ; « Tiré » remet une note.",
+    "« Télécharger les PV (Word) » : un PV par arme (PV TIR FAMAS, PV TIR GLOCK…), avec une annexe par module (Bravo, Charlie…) qui ne liste que les tireurs de ce module. Dates en lettres, lieu, moniteurs, tableau des résultats remplis. La signature et le « dossier suivi par » se règlent dans Actions › Signature du document Word (administrateur) et sont gardés dans le fichier.",
+    "« Envoyer par mail… » : objet et message préparés, destinataires réglés une fois (Actions › Signature du document Word). Les PV sont téléchargés et la messagerie s'ouvre : il reste à joindre les fichiers. Sur Windows et téléphone, « Partager les fichiers… » les joint directement (Outlook, Mail…).",
+    "Moniteur(s) : tapez quelques lettres, l'outil propose le personnel (grade et nom) ; plusieurs moniteurs séparés par des virgules.",
+    "Signature du document Word : le champ « Signataire » propose le commandant d'unité (emploi CARTEC « Commandant d'unité ») avec son grade en toutes lettres, ou toute autre personne en tapant son nom.",
+    "Nouveau compte « Moniteur de tir » (Comptes et accès) : il voit tout le personnel en lecture seule et peut seulement saisir, enregistrer et valider des notes de tir. Partagez-lui le fichier sur Drive en « Éditeur »."] },
   { v: "3.32", date: "04/12/2026", items: [
     "Nouvelle page « Jours d'activité » (menu Organisation) : une frise de l'année par personne, avec un carré de couleur pour chaque jour fait (instruction, terrain, mission, stage, cérémonie, autre) et le total de jours.",
     "Pour saisir : cochez une ou plusieurs personnes puis « Saisir des jours… » (une date ou une période), ou cliquez directement sur un jour de la frise. Le même bouton permet d'effacer des jours.",
@@ -1568,9 +2702,9 @@ function download(content, name, type) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 3500) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), ms);
 }
 
 /* ---------- Chiffrement (PBKDF2 + AES-GCM 256, format 2 : clé de données enveloppée) ----------
@@ -1612,7 +2746,7 @@ async function ouvrirSecours(S, pw, cache = {}) {
   return crypto.subtle.importKey("pkcs8", pkcs8, RSA, false, ["decrypt"]);
 }
 /* ---------- Comptes nommés (v3.24) ----------
-   meta.comptes : [{ id, type: "admin" | "lecteur", nom, pub, kdf, iv, priv, defini, qui }] : même mécanisme que le secours
+   meta.comptes : [{ id, type: "admin" | "lecteur" | "moniteur", nom, pub, kdf, iv, priv, defini, qui }] : même mécanisme que le secours
    (paire RSA, clé privée chiffrée par le mot de passe du compte, sel commun meta.comptesKdf). Administrateur = tous les droits,
    lecteur (capitaine, adjoints) = tout le fichier en lecture seule. Les enveloppes sont recalculées à chaque enregistrement par
    n'importe quel administrateur : un changement de clé les suit. L'ancien mot de passe commun (enveloppe principale) reste
@@ -1634,6 +2768,10 @@ async function compteDuMdp(pw, C, sauf) {
 }
 /* Chef de peloton (sa partie seulement), par opposition au capitaine qui lit tout le fichier */
 const estChef = () => !!state.role && !state.role.capitaine;
+/* Moniteur de tir (v3.33) : tout le fichier en lecture, sauf les notes de tir (et les dates de module des reçus à la validation) */
+const estMoniteur = () => !!state.role?.moniteur;
+/* Saisit les notes de tir : moniteur et lecture complète (CDU, adjoints) depuis la v3.33, en plus des administrateurs */
+const noteTir = () => !!state.role?.capitaine;
 async function encryptData(stamp = new Date().toISOString()) {
   if (estChef()) return encryptPartie(stamp);
   if (!state.kek && !state.role && !state.compte) throw new Error("choisissez d'abord un nouveau mot de passe");
@@ -1812,8 +2950,9 @@ async function ouvrirFichier(o, pw, { secours = true, chef = true } = {}) {
   let compte = null;
   if (compteId) {   // le type du compte vient des données chiffrées, jamais de l'en-tête
     const c = (data.meta?.comptes || []).find(x => x.id === compteId);
-    if (!c || (c.type === "lecteur" && !chef)) throw new Error("Mot de passe incorrect, ou fichier endommagé.");
+    if (!c || (c.type !== "admin" && !chef)) throw new Error("Mot de passe incorrect, ou fichier endommagé.");
     if (c.type === "lecteur") role = { id: c.id, capitaine: true, nom: c.nom };
+    else if (c.type === "moniteur") role = { id: c.id, capitaine: true, moniteur: true, nom: c.nom };   // v3.33 : lecture complète + notes de tir
     else compte = { id: c.id, nom: c.nom };
   } else if (role?.capitaine) role.nom = "Capitaine";
   return { data: await assemblerFichier(o, data), key, cleId: o.cleId, kek, salt, iter, via, ...(role ? { role } : {}), ...(compte ? { compte } : {}),
@@ -1983,6 +3122,8 @@ function normalize(d) {
   d.archives = (Array.isArray(d.archives) ? d.archives : []).map(p => ({ ...p, v: p.v && typeof p.v === "object" ? p.v : {} }));
   d.journal = Array.isArray(d.journal) ? d.journal : [];
   d.releves = Array.isArray(d.releves) ? d.releves : [];
+  d.notesTir = Array.isArray(d.notesTir) ? d.notesTir.filter(n => n && n.id).map(normaliserNote) : [];
+  d.meta.lieuxTir = Array.isArray(d.meta.lieuxTir) ? d.meta.lieuxTir.filter(x => typeof x === "string" && x.trim()) : [];
   if (d.meta.verrouMinutes === undefined) d.meta.verrouMinutes = 15;
   // v3.24 : l'accès capitaine devient un compte « lecture complète » (id fixe : deux ordinateurs migrent à l'identique)
   if (d.meta.capitaine) { d.meta.comptes = [...(d.meta.comptes || []).filter(c => c.id !== "capitaine"), { id: "capitaine", type: "lecteur", nom: "Capitaine", ...d.meta.capitaine }]; delete d.meta.capitaine; }
@@ -2089,7 +3230,7 @@ function parseCell(f, raw) {
 }
 
 /* ---------- Lecture XLSX (zip + XML, sans bibliothèque) ---------- */
-async function unzip(buf, wanted) {
+async function unzip(buf, wanted, binaire = () => false) {
   const u8 = new Uint8Array(buf), dv = new DataView(buf);
   let e = u8.length - 22;
   while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
@@ -2110,7 +3251,7 @@ async function unzip(buf, wanted) {
       if (typeof DecompressionStream === "undefined") throw new Error("Ce navigateur ne sait pas lire les fichiers Excel. Enregistrez le fichier en CSV depuis Excel puis importez le CSV.");
       data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
     } else throw new Error("Compression Excel non prise en charge.");
-    out[name] = dec.decode(data);
+    out[name] = binaire(name) ? data.slice() : dec.decode(data);
   }
   return out;
 }
@@ -2837,7 +3978,7 @@ function tauxReleve(c, ids) {
 /* ---------- Journal des modifications ---------- */
 const JOURNAL_MAX = 3000;
 /* Accès utilisé (déduit du mot de passe qui a ouvert le fichier, pas saisi) : inscrit dans chaque entrée du journal */
-const accesLibelle = () => state.role?.capitaine ? "Lecture complète" : state.role ? `Chef ${state.role.peloton} · ${state.role.escadron}` : "Administrateur";
+const accesLibelle = () => state.role?.moniteur ? "Moniteur de tir" : state.role?.capitaine ? "Lecture complète" : state.role ? `Chef ${state.role.peloton} · ${state.role.escadron}` : "Administrateur";
 /* Nom écrit dans le journal, déduit du mot de passe (compte nommé, chef nommé), jamais saisi */
 const AUTEUR_COMMUN = "Mot de passe commun";
 const auteurDe = r => r.compte?.nom || r.role?.nom || (r.role ? "" : AUTEUR_COMMUN);
@@ -3091,6 +4232,19 @@ function fusionner(A, B, C) {
     return c || b;
   }).filter(Boolean).map(cloner);
 
+  // Notes de tir (v3.33) : par identifiant, note entière (comme les listes)
+  const nids = [...new Set([...(C.notesTir || []), ...(B.notesTir || []), ...(A.notesTir || [])].map(n => n.id))];
+  const nt = (D, id) => (D.notesTir || []).find(n => n.id === id);
+  R.notesTir = nids.map(id => {
+    const a = nt(A, id), b = nt(B, id), c = nt(C, id);
+    if (memeVal(b, c) || memeVal(b, a)) return c;
+    if (memeVal(c, a)) { repris++; return b; }
+    if (c && b) conflits.push({ desc: `Note de tir du ${c.date ? fmtIso(c.date) : "?"}`, mien: "Votre version", autre: "Sa version", choisirAutre: d => { d.notesTir = d.notesTir.map(n => n.id === id ? cloner(b) : n); } });
+    return c || b;
+  }).filter(Boolean).map(cloner);
+  // Lieux de tir : ajouts des deux côtés gardés, retraits aussi
+  R.meta.lieuxTir = fusionListe(A.meta.lieuxTir, B.meta.lieuxTir, C.meta.lieuxTir);
+
   // Journal : toutes les entrées des deux côtés, dans l'ordre chronologique
   const cle = j => j.t + "|" + j.qui + "|" + j.quoi, vus = new Set();
   R.journal = [...C.journal, ...B.journal].filter(j => !vus.has(cle(j)) && vus.add(cle(j))).sort((x, y) => x.t.localeCompare(y.t)).slice(-JOURNAL_MAX);
@@ -3141,6 +4295,160 @@ function majDernierTir(v, champs) {
     if (dt && /^\d{4}-\d{2}-\d{2}$/.test(d || "") && d > (v[dt.id] || "")) v[dt.id] = d;
   });
   return v;
+}
+
+/* ---------- Notes de tir (v3.33) ----------
+   notesTir : [{ id, date, lieu, champs (modules tirés = champs date des armes), moniteurs, lignes: [{ id (personne), nom (au moment de la
+   saisie), notes: { champId: note } }], cree, qui, modifie, valide?: { t, qui } }] ; meta.lieuxTir : lieux proposés ; meta.noteTirDoc :
+   { signataire, mention, suiviPar, suiviMail } (document Word, chiffré avec le reste). Chaque module est noté sur NOTE_MAX, reçu à partir
+   de NOTE_SEUIL. À la validation, la date de chaque module réussi est mise à jour (seanceChangements : une date plus récente est gardée,
+   le « Dernier tir » de l'arme suit). */
+const NOTE_MAX = 50, NOTE_PAS = 5, NOTE_SEUIL = 40;
+const recuTir = n => Number(n) >= NOTE_SEUIL;
+const bornerNote = n => Math.max(0, Math.min(NOTE_MAX, Math.round((Number(n) || 0) / NOTE_PAS) * NOTE_PAS));
+/* Modules proposés : dates des groupes d'armes (ceux qui ont un « Dernier tir », et « Autres armes »), sauf le « Dernier tir » lui-même */
+function champsTir(champs) {
+  const armes = new Set(champs.filter(c => c.type === "date" && estDernierTir(c)).map(c => c.groupe));
+  return champs.filter(c => c.type === "date" && !estDernierTir(c) && (armes.has(c.groupe) || /\barmes?\b/i.test(c.groupe)));
+}
+/* Arme d'un module : son groupe (Famas, HK…), ou le module lui-même pour « Autres armes » (MAG, Minimi…) */
+const armeDe = (f, champs) => champs.some(c => c.groupe === f.groupe && c.type === "date" && estDernierTir(c)) ? f.groupe : f.label;
+/* Note d'un module pour une ligne (NOTE_MAX si le module a été coché après l'ajout du tireur) ; null = module non tiré par
+   ce tireur (ex. un jeune qui ne tire que le Famas dans une séance Famas + Glock) : ni reçu ni échec, absent du PV */
+const noteDe = (l, id) => { const x = l.notes?.[id]; return x === undefined ? NOTE_MAX : x; };
+const aTire = (l, id) => noteDe(l, id) !== null;
+const modulesTires = (l, champs) => champs.filter(id => aTire(l, id));
+/* Reçu à tous les modules qu'il a tirés (au moins un) */
+const recuTous = (l, champs) => { const T = modulesTires(l, champs); return T.length > 0 && T.every(id => recuTir(noteDe(l, id))); };
+const echecsDe = (l, champs) => modulesTires(l, champs).filter(id => !recuTir(noteDe(l, id))).length;
+/* Ancienne forme (un seul module : champ, note) → champs, notes */
+function normaliserNote(n) {
+  const champs = Array.isArray(n.champs) ? n.champs.filter(Boolean) : n.champ ? [n.champ] : [];
+  const lignes = (Array.isArray(n.lignes) ? n.lignes : []).filter(l => l && l.id).map(({ note, ...l }) =>
+    ({ ...l, notes: l.notes && typeof l.notes === "object" ? l.notes : note !== undefined && n.champ ? { [n.champ]: note } : {} }));
+  const { champ, ...r } = n;
+  return { ...r, champs, lignes };
+}
+/* Dates à écrire dans les fiches quand la note est validée : chaque module réussi, par personne */
+function noteChangements(note, personnes, champs) {
+  const F = (note.champs || []).map(id => champs.find(c => c.id === id)).filter(Boolean);
+  if (!F.length || !/^\d{4}-\d{2}-\d{2}$/.test(note.date || "")) return [];
+  const byId = new Map(personnes.map(p => [p.id, p])), vus = new Set(), out = [];
+  note.lignes.forEach(l => {
+    const p = byId.get(l.id); if (!p || vus.has(l.id)) return; vus.add(l.id);
+    const recus = F.filter(f => aTire(l, f.id) && recuTir(noteDe(l, f.id)));
+    if (recus.length) out.push(...seanceChangements([p], recus, note.date, false, champs));
+  });
+  return out;
+}
+/* Document Word : dates en toutes lettres, unité (5ESC → « 5e ESC ») ; exception des PV de tir : la 2CIE y est écrite « 5e ESC » */
+const dateLongue = (iso, jour = true) => { const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("fr-FR", { ...(jour ? { weekday: "long" } : {}), day: "numeric", month: "long", year: "numeric" }); };
+const uniteDoc = e => { const m = /^(\d+)\s*(ESC|CIE)$/i.exec(e || ""); return !m ? e || "" : /CIE/i.test(m[2]) ? "5e ESC" : `${m[1]}e ${m[2].toUpperCase()}`; };
+/* Remplit les champs {{CLÉ}} d'un XML Word (valeurs échappées) */
+const remplirModele = (xml, V) => xml.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, k) => xmlEsc(V[k] ?? ""));
+/* Tableau des résultats du modèle : une colonne par module ({{MODULE}} / {{NOTE}} dupliqués, largeurs ajustées), une ligne par tireur.
+   modules : libellés ; lignes : [{ SAP, GRADE, NOM, PRENOM, UNITE, notes: [texte par module] }] */
+function tableauDocx(xml, modules, lignes) {
+  const i = xml.indexOf("<w:tbl>"), j = xml.indexOf("</w:tbl>", i);
+  if (i < 0 || j < 0) return xml;
+  const N = Math.max(1, modules.length), reste = 9285 - 1413 - 885;
+  const m = N === 1 ? 1347 : Math.max(700, Math.min(1347, Math.floor((reste - 3 * 1300) / N))), w = Math.floor((reste - N * m) / 3);
+  const larg = [1413, 885, w, w, w, ...Array(N).fill(m)];
+  const tcs = tr => tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || [];
+  const largeurs = tr => { let k = 0; return tr.replace(/<w:tc>[\s\S]*?<\/w:tc>/g, tc => tc.replace(/<w:tcW w:w="\d+"/, `<w:tcW w:w="${larg[k++] ?? m}"`)); };
+  const dupliquer = (tr, cle, fn) => { const tc = tcs(tr).find(c => c.includes(cle)); return tc ? tr.replace(tc, () => (modules.length ? modules : [""]).map((x, k) => fn(tc, x, k)).join("")) : tr; };
+  let t = xml.slice(i, j).replace(/<w:tblGrid>[\s\S]*?<\/w:tblGrid>/, `<w:tblGrid>${larg.map(x => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>`);
+  const rows = t.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
+  const entete = rows.find(r => r.includes("{{MODULE}}")), modele = rows.find(r => r.includes("{{SAP}}"));
+  if (entete) t = t.replace(entete, () => largeurs(dupliquer(entete, "{{MODULE}}", (tc, x) => tc.replace("{{MODULE}}", () => xmlEsc(x)))));
+  if (modele) {
+    const tr = largeurs(dupliquer(modele, "{{NOTE}}", (tc, x, k) => tc.replace("{{NOTE}}", `{{NOTE_${k}}}`)));
+    const L = lignes.length ? lignes : [{ notes: [] }];
+    t = t.replace(modele, () => L.map(l => remplirModele(tr, { ...l, ...Object.fromEntries((l.notes || []).map((n, k) => ["NOTE_" + k, n])) })).join(""));
+  }
+  return xml.slice(0, i) + t + xml.slice(j);
+}
+/* Modules d'une note groupés par arme, dans l'ordre de la note : [{ arme, ids }] (tableau de saisie, une section par arme) */
+function armesNote(ids, champs) {
+  const m = new Map();
+  (ids || []).map(id => champs.find(c => c.id === id)).filter(Boolean).forEach(f => { const a = armeDe(f, champs); if (!m.has(a)) m.set(a, []); m.get(a).push(f.id); });
+  return [...m].map(([arme, ids]) => ({ arme, ids }));
+}
+/* Signataire non réglé : le commandant d'unité (emploi CARTEC) de l'escadron le plus représenté parmi les tireurs, ou le seul du fichier */
+function signataireAuto(note, personnes) {
+  const C = personnes.filter(p => estCDU(p.v)); if (!C.length) return "";
+  const byId = new Map(personnes.map(p => [p.id, p])), n = {};
+  note.lignes.forEach(l => { const e = byId.get(l.id)?.v.escadron; if (e) n[e] = (n[e] || 0) + 1; });
+  const e = Object.keys(n).sort((a, b) => n[b] - n[a])[0], c = C.filter(p => p.v.escadron === e);
+  return c.length === 1 ? nomSignataire(c[0].v) : C.length === 1 ? nomSignataire(C[0].v) : "";
+}
+/* PV de tir (logique pure) : UN DOCUMENT PAR ARME (Famas, HK, Glock… ; chaque « Autre arme » seule), UNE ANNEXE PAR MODULE,
+   chaque annexe ne liste que les tireurs qui ont tiré ce module. Renvoie [{ arme, fichier, valeurs, annexes: [{ valeurs, module, lignes }] }] */
+const ROMAINS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const armeDoc = a => String(a || "").replace(/\s*\(dernier tir\)/i, "").toUpperCase();
+function pvsNoteTir(note, personnes, champs, reglages = {}, aujourdhui = isoLocal(today())) {
+  const F = (note.champs || []).map(id => champs.find(c => c.id === id)).filter(Boolean);
+  const byId = new Map(personnes.map(p => [p.id, p]));
+  const ligne = (l, f) => { const p = byId.get(l.id), v = p?.v || {}, n = noteDe(l, f.id);   // fiche supprimée depuis : nom gardé dans la note
+    return { SAP: v.sap || "", GRADE: v.grade || "", NOM: p ? (v.nom || "").toUpperCase() : l.nom || "", PRENOM: v.prenom || "", UNITE: uniteDoc(v.escadron),
+      notes: [`${n}/${NOTE_MAX}${recuTir(n) ? "" : " (échec)"}`] }; };
+  const armes = [...new Set(F.map(f => armeDe(f, champs)))];
+  const [y, m, d] = (note.date || "").split("-");
+  const commun = { DATE_DOC: dateLongue(aujourdhui, false), DATE_TIR: note.date ? dateLongue(note.date) : "", LIEU: note.lieu || "",
+    MONITEURS: nettoyerMoniteurs(note.moniteurs).split(", ").join(" / "),
+    SIGNATAIRE: reglages.signataire || signataireAuto(note, personnes), MENTION: reglages.mention ?? "", SUIVI_PAR: reglages.suiviPar || "", SUIVI_MAIL: reglages.suiviMail || "" };
+  return armes.map(a => {
+    const annexes = F.filter(f => armeDe(f, champs) === a).map(f => ({ f, L: note.lignes.filter(l => aTire(l, f.id)) })).filter(x => x.L.length)
+      .map(({ f, L }, k) => ({ module: f.label.toUpperCase(), valeurs: { ANNEXE: ROMAINS[k] || String(k + 1), MODULES: f.label.toUpperCase() }, lignes: L.map(l => ligne(l, f)) }));
+    const arme = armeDoc(a);
+    return { arme, fichier: `PV TIR ${arme.replace(/[\\/:*?"<>|]+/g, " ").trim()} ${d || ""}${m || ""}${y || ""}.docx`, valeurs: { ...commun, ARME: arme }, annexes };
+  }).filter(x => x.annexes.length);
+}
+/* Fichier .docx d'un PV : modèle (octets d'un .docx dont les champs sont {{CLÉ}}) rempli ; le bloc de l'annexe (du paragraphe
+   {{ANNEXE}} à la fin du corps) est répété pour chaque module, avec son tableau. Renvoie un Blob */
+function documentPV(xml, pv) {
+  const a = xml.indexOf("{{ANNEXE}}"), i = a < 0 ? -1 : xml.lastIndexOf("<w:p ", a), j = xml.lastIndexOf("<w:sectPr");
+  if (i < 0 || j < i) return remplirModele(tableauDocx(xml, [pv.annexes[0]?.module || ""], pv.annexes[0]?.lignes || []), pv.valeurs);
+  const bloc = xml.slice(i, j);
+  return remplirModele(xml.slice(0, i), pv.valeurs)
+    + pv.annexes.map(x => remplirModele(tableauDocx(bloc, [x.module], x.lignes), { ...pv.valeurs, ...x.valeurs })).join("")
+    + remplirModele(xml.slice(j), pv.valeurs);
+}
+async function docxNoteTir(modele, pv) {
+  const bin = n => !/\.(xml|rels)$/i.test(n);
+  const files = await unzip(modele.buffer.slice(modele.byteOffset, modele.byteOffset + modele.byteLength), () => true, bin);
+  for (const [n, x] of Object.entries(files)) {
+    if (bin(n) || !x.includes("{{")) continue;
+    files[n] = n === "word/document.xml" ? documentPV(x, pv) : remplirModele(x, pv.valeurs);
+  }
+  return zipStore(Object.entries(files), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+}
+/* Message qui accompagne les PV envoyés par mail */
+function mailPV(note, pvs) {
+  const date = note.date ? fmtIso(note.date) : "";
+  return { sujet: `PV de tir du ${date} – ${pvs.map(x => x.arme).join(", ")}`,
+    corps: `Bonjour,\n\nVeuillez trouver ci-joint ${pvs.length > 1 ? "les PV" : "le PV"} des tirs du ${date}${note.lieu ? ` (${note.lieu})` : ""} :\n`
+      + pvs.map(x => `- ${x.fichier} : ${x.annexes.map(a => `module ${a.module} (${a.lignes.length} tireur${a.lignes.length > 1 ? "s" : ""})`).join(", ")}`).join("\n")
+      + "\n\nCordialement," };
+}
+/* Moniteurs : « SGT DUPONT, MDL MARTIN » (grade + nom), virgules en trop retirées */
+const nomMoniteur = v => `${v.grade ? v.grade + " " : ""}${(v.nom || "").toUpperCase()}`.trim();
+const nettoyerMoniteurs = s => String(s || "").split(",").map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean).join(", ");
+/* Signataire : grade en toutes lettres, « Capitaine Prénom NOM » */
+const GRADES_LONGS = { SGT: "Sergent", MDL: "Maréchal des logis", SCH: "Sergent-chef", MCH: "Maréchal des logis-chef", ADJ: "Adjudant",
+  ADC: "Adjudant-chef", MAJ: "Major", ASP: "Aspirant", SLT: "Sous-lieutenant", LTN: "Lieutenant", CNE: "Capitaine", CES: "Chef d'escadrons",
+  CBA: "Commandant", LCL: "Lieutenant-colonel", COL: "Colonel" };
+const nomSignataire = v => { const g = String(v.grade || "").trim().toUpperCase();
+  return [GRADES_LONGS[g] || g, v.prenom || "", (v.nom || "").toUpperCase()].filter(Boolean).join(" ").replace(/\s+/g, " "); };
+const estCDU = v => /^commandant d.unite/.test(norm(v.spe));
+/* Personnes qui correspondent à un texte tapé (tous les mots : nom, prénom, grade, SAP), les plus gradées d'abord */
+const chercherPersonnes = (P, q) => { const M = norm(q).split(" ").filter(Boolean);
+  return !M.length ? [] : P.filter(p => M.every(m => norm([p.v.nom, p.v.prenom, p.v.grade, p.v.sap].join(" ")).includes(m))).sort(parGrade); };
+/* Fusion à trois versions d'une liste de textes : ajouts et retraits des deux côtés gardés */
+function fusionListe(a = [], b = [], c = []) {
+  const A = new Set(a), B = new Set(b);
+  return [...new Set([...c, ...b.filter(x => !A.has(x))])].filter(x => !(A.has(x) && !B.has(x)));
 }
 
 /* ---------- FGE ---------- */
@@ -3264,10 +4572,10 @@ const CRC_TABLE = (() => {
   return t;
 })();
 function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-function zipStore(files) {
+function zipStore(files, type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
   const parts = [], central = []; let off = 0;
   for (const [name, content] of files) {
-    const n = enc.encode(name), d = enc.encode(content), crc = crc32(d);
+    const n = enc.encode(name), d = content instanceof Uint8Array ? content : enc.encode(content), crc = crc32(d);
     const h = new DataView(new ArrayBuffer(30));
     h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
     h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
@@ -3282,7 +4590,7 @@ function zipStore(files) {
   const e = new DataView(new ArrayBuffer(22));
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
   e.setUint32(12, size, true); e.setUint32(16, off, true);
-  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type });
 }
 
 /* Styles : [police, remplissage, bordure, format, alignement] (couleurs de l'appli) */
@@ -3555,7 +4863,7 @@ $("#form-open").addEventListener("submit", async e => {
     $("#pw-open").value = ""; err.textContent = ""; pending = null; showPicked();
     showApp();
     if (r.via === "secours") ouvrirMdp(true);
-    if (r.role) toast(r.role.capitaine ? `${r.role.nom} : tout le fichier, en lecture seule.` : `Accès chef de peloton : ${r.role.peloton} (${r.role.escadron}), en lecture seule sauf les jours d'activité.`);
+    if (r.role) toast(r.role.moniteur ? `${r.role.nom} : moniteur de tir, tout le fichier en lecture seule sauf les notes de tir.` : r.role.capitaine ? `${r.role.nom} : tout le fichier, en lecture seule sauf les notes de tir.` : `Accès chef de peloton : ${r.role.peloton} (${r.role.escadron}), en lecture seule sauf les jours d'activité.`);
     else if (r.compte) toast(`Bonjour ${r.compte.nom} : accès administrateur.`);
   } catch (x) { err.textContent = x.message; }
 });
@@ -3595,7 +4903,7 @@ function showApp() {
   state.filtre = freshFiltre(); state.vue = new Set(["Contact"]); state.sort = { by: "nom", dir: 1 };
   $("#f-q").value = "";
   $("#lock").hidden = true; $("#app").hidden = false;
-  appliquerRole(); resetListe(); setView("accueil");
+  appliquerRole(); resetListe(); setView(estMoniteur() ? "tir" : "accueil");
 }
 /* Chef de peloton : lecture seule de son peloton ; capitaine : lecture seule de tout le fichier. Les actions qui concernent tout le fichier sont masquées (et refusées
    par reserveAdmin), celles qui modifient les données aussi (classe lecture-seule, refusées par lectureSeule) */
@@ -3603,8 +4911,9 @@ function appliquerRole() {
   const r = state.role;
   document.body.classList.toggle("lecture-seule", !!r);
   document.body.classList.toggle("chef", estChef());   // v3.32 : le chef de peloton saisit les jours d'activité de son peloton
-  ["#btn-import", "#btn-cartec", "#btn-uir", "#btn-champs", '.sb-bas [data-clic="#btn-mdp"]', "#reo-reglages"].forEach(q => document.querySelectorAll(q).forEach(e => { e.hidden = !!r; }));
-  $("#role-badge").hidden = !r; $("#role-badge").textContent = !r ? "" : r.capitaine ? `${r.nom || "Lecture complète"} · tout le fichier · lecture seule`
+  document.body.classList.toggle("notes-tir", noteTir());   // v3.33 : moniteur et lecture complète saisissent des notes de tir
+  ["#btn-import", "#btn-cartec", "#btn-uir", "#btn-champs", '.sb-bas [data-clic="#btn-mdp"]', "#reo-reglages", "#view-tir .dd"].forEach(q => document.querySelectorAll(q).forEach(e => { e.hidden = !!r; }));
+  $("#role-badge").hidden = !r; $("#role-badge").textContent = !r ? "" : r.moniteur ? `${r.nom || "Moniteur"} · moniteur de tir · lecture seule (sauf notes de tir)` : r.capitaine ? `${r.nom || "Lecture complète"} · tout le fichier · lecture seule (sauf notes de tir)`
     : `Chef de peloton · ${r.peloton} · ${r.escadron}${r.nom ? " · " + r.nom : ""} · lecture seule (sauf jours)`;
 }
 function lectureSeule() {
@@ -3614,7 +4923,7 @@ function lectureSeule() {
 }
 function reserveAdmin() {
   if (!state.role) return false;
-  toast(`Réservé aux administrateurs : votre accès ${state.role.capitaine ? "« lecture complète »" : "de chef de peloton"} est en lecture seule.`);
+  toast(`Réservé aux administrateurs : votre accès ${state.role.moniteur ? "de moniteur de tir" : state.role.capitaine ? "« lecture complète »" : "de chef de peloton"} est en lecture seule.`);
   return true;
 }
 /* Corrections faites à la main pendant la préparation (ligne reçue → personne choisie, "" = aucune) : réappliquées quand on relance
@@ -3627,14 +4936,14 @@ function setView(v) {
   $("#view-perso").hidden = v !== "perso"; $("#view-liste").hidden = v !== "liste"; $("#view-reo").hidden = v !== "reo";
   $("#view-synth").hidden = !SYNTHESES[v]; if (SYNTHESES[v]) syMode = v;
   $("#view-stats").hidden = v !== "stats"; $("#view-todo").hidden = v !== "todo"; $("#view-qualite").hidden = v !== "qualite";
-  $("#view-jours").hidden = v !== "jours";
+  $("#view-jours").hidden = v !== "jours"; $("#view-tir").hidden = v !== "tir";
   document.querySelectorAll(".sb-nav [data-view]").forEach(b => {
     if (b.dataset.view === v) { b.setAttribute("aria-current", "page"); $("#page-titre").textContent = b.firstChild.textContent.trim(); }
     else b.removeAttribute("aria-current");
   });
   menuMobile(false);
   scrollTo(0, 0);
-  if (v === "liste") renderListe(); else if (v === "reo") renderReo(); else if (SYNTHESES[v]) renderSynth(); else if (v === "stats") renderStats(); else if (v === "todo") renderTodo(); else if (v === "jours") { renderJours(); joVersAujourdhui(); } else if (v === "qualite") { renderHeader(); renderQualite(); } else render();
+  if (v === "liste") renderListe(); else if (v === "reo") renderReo(); else if (SYNTHESES[v]) renderSynth(); else if (v === "stats") renderStats(); else if (v === "todo") renderTodo(); else if (v === "jours") { renderJours(); joVersAujourdhui(); } else if (v === "tir") { renderHeader(); renderNotesTir(); } else if (v === "qualite") { renderHeader(); renderQualite(); } else render();
   if (v === "perso" && innerWidth > 900) $("#f-q").focus({ preventScroll: true });
 }
 document.querySelectorAll(".sb-nav [data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
@@ -3667,8 +4976,8 @@ function viderAffichage() {
   if (adressesCopiees) { adressesCopiees = false; navigator.clipboard?.writeText("").catch(() => {}); }
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   ["#tbl", "#board", "#p-body", "#p-bandeau", "#p-onglets", "#reo", "#synth", "#sy-avant", "#stats", "#todo", "#jours", "#jo-resume", "#qualite", "#qu-resume", "#ca-details", "#ca-unites", "#uir-details", "#journal-list", "#archives-list", "#se-match",
-   "#ls-match", "#ls-result", "#ls-champs", "#imp-map", "#imp-warn"].forEach(id => { const e = $(id); if (e) e.innerHTML = ""; });
-  ["#ls-texte", "#se-texte", "#f-q"].forEach(id => { const e = $(id); if (e) e.value = ""; });
+   "#ls-match", "#ls-result", "#ls-champs", "#imp-map", "#imp-warn", "#nt-liste", "#nt-match", "#nt-tbl", "#nt-trouves"].forEach(id => { const e = $(id); if (e) e.innerHTML = ""; });
+  ["#ls-texte", "#se-texte", "#f-q", "#nt-texte", "#nt-q", "#nt-cherche"].forEach(id => { const e = $(id); if (e) e.value = ""; });
   $("#viz-tip").hidden = true;
 }
 function afficherVerrou(mode) {
@@ -3778,7 +5087,7 @@ function majUndo() {
   b.disabled = !u; b.title = u ? `Annuler : ${u.label} (Ctrl+Z)` : "Rien à annuler";
 }
 function annuler() {
-  if (state.role && !estChef()) return;   // le chef ne peut modifier que des jours d'activité : il peut les annuler
+  if (state.role && !estChef() && !noteTir()) return;   // chef (jours d'activité), moniteur et lecture complète (notes de tir) : ils annulent leurs saisies
   const u = undo.pop(); if (!u || !state.data) return;
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   state.data = JSON.parse(u.snap);
@@ -3910,7 +5219,7 @@ $("#secours-suppr").addEventListener("click", async () => {
 
 /* ---------- Comptes nommés et accès des chefs de peloton ---------- */
 let accesChoix = [];   // [escadron, peloton] proposés dans la fenêtre
-const TYPES_COMPTE = { admin: "Administrateur", lecteur: "Lecture complète" };
+const TYPES_COMPTE = { admin: "Administrateur", lecteur: "Lecture complète", moniteur: "Moniteur de tir" };
 const definiPar = x => `défini le ${esc(fmtStamp(x.defini))}${x.qui ? " par " + esc(x.qui) : ""}`;
 function renderAcces() {
   const M = state.data.meta, A = M.acces || [], C = M.comptes || [], P = state.data.personnes, vus = new Map();
@@ -3925,14 +5234,15 @@ function renderAcces() {
     section("Administrateurs · modifient tout", [...C.filter(c => c.type === "admin").map(ligneCompte),
       ...(commun ? [`<div class="acces-row"><strong>Mot de passe commun</strong><span class="etat">${state.kek ? "vous · " : ""}ancien mot de passe partagé, sans nom dans le journal</span>${
         state.compte ? `<button type="button" class="btn btn-danger" data-retirer="commun">Supprimer</button>` : ""}</div>`] : [])], "Aucun compte administrateur nommé.")
-    + section("Lecture complète · capitaine, adjoints", C.filter(c => c.type === "lecteur").map(ligneCompte), "Aucun compte.")
+    + section("Lecture complète · capitaine, adjoints · saisissent aussi les notes de tir", C.filter(c => c.type === "lecteur").map(ligneCompte), "Aucun compte.")
+    + section("Moniteurs de tir · tout en lecture, saisissent les notes de tir", C.filter(c => c.type === "moniteur").map(ligneCompte), "Aucun compte.")
     + section("Chefs de peloton · leur peloton seulement", accesChoix.map(([e, pel]) => {
       const a = A.find(x => memeRattachement({ escadron: e, peloton: pel }, x)), n = P.filter(p => memeRattachement(p.v, { escadron: e, peloton: pel })).length;
       return `<div class="acces-row"><strong>${esc(e)} · ${esc(pel)}${a?.nom ? ` · ${esc(a.nom)}` : ""}</strong><span class="etat">${n} fiche${n > 1 ? "s" : ""} · ${a ? `accès ${definiPar(a)}` : "pas d'accès"}</span>${
         a ? `<button type="button" class="btn btn-danger" data-retirer="${esc(a.id)}">Retirer l'accès</button>` : ""}</div>`;
     }), "Aucun peloton renseigné dans les fiches (escadron et peloton).");
   const sel = $("#acces-pel").value;
-  $("#acces-pel").innerHTML = `<optgroup label="Nouveau compte">${options([["new:admin", "Nouvel administrateur"], ["new:lecteur", "Nouvelle lecture complète (capitaine, adjoint…)"]], sel)}</optgroup>`
+  $("#acces-pel").innerHTML = `<optgroup label="Nouveau compte">${options([["new:admin", "Nouvel administrateur"], ["new:lecteur", "Nouvelle lecture complète (capitaine, adjoint…)"], ["new:moniteur", "Nouveau moniteur de tir"]], sel)}</optgroup>`
     + (C.length ? `<optgroup label="Changer le mot de passe">${options(C.map(c => ["compte:" + c.id, `${TYPES_COMPTE[c.type]} · ${c.nom}`]), sel)}</optgroup>` : "")
     + `<optgroup label="Chef de peloton">${options(accesChoix.map(([e, pel], i) => ["chef:" + i, `Chef · ${e} · ${pel}`]), sel)}</optgroup>`;
   accesChoixNom();
@@ -4043,8 +5353,8 @@ function markSaved(stamp, msg = "Fichier enregistré") {
   clearTimeout(autoTimer);
   renderHeader(); if (msg) toast(msg);
 }
-/* jours = modification des jours d'activité : la seule qu'un chef de peloton peut faire (et enregistrer) */
-function markDirty(jours = false) { if (state.role && !(jours && estChef())) return; state.dirty = true; renderHeader(); planifierAuto(); }
+/* permis = modification qu'un accès restreint peut faire et enregistrer : jours d'activité (chef de peloton), notes de tir (moniteur) */
+function markDirty(permis = false) { if (state.role && !(permis && (estChef() || noteTir()))) return; state.dirty = true; renderHeader(); planifierAuto(); }
 
 /* ---------- Enregistrement automatique ---------- */
 /* Seulement pour un fichier ouvert via File System Access (Chrome / Edge) : réécrit le fichier d'origine
@@ -4193,7 +5503,7 @@ async function verifierConflit(disque) {
 let enregEnCours = false;
 async function save(auto = false) {
   if (!state.data || enregEnCours) return;
-  if (state.role && !(estChef() && state.dirty)) { if (!auto) { if (estChef()) toast("Rien à enregistrer."); else lectureSeule(); } return; }
+  if (state.role && !((estChef() || noteTir()) && state.dirty)) { if (!auto) { if (estChef() || noteTir()) toast("Rien à enregistrer."); else lectureSeule(); } return; }
   enregEnCours = true;
   try { await enregistrer(auto === true); } finally { enregEnCours = false; }
 }
@@ -4262,6 +5572,7 @@ function render() {
   if (!$("#view-stats").hidden) renderStats();
   if (!$("#view-todo").hidden) renderTodo();
   if (!$("#view-jours").hidden) renderJours();
+  if (!$("#view-tir").hidden) renderNotesTir();
   if (!$("#view-qualite").hidden) renderQualite();
 }
 
@@ -4918,6 +6229,427 @@ $("#form-seance").addEventListener("submit", e => {
   $("#dlg-seance").close();
   markDirty(); render();
   toast(`Séance enregistrée : ${maj.length} date(s) pour ${P.length} personne(s). Pensez à enregistrer le fichier.`);
+});
+
+/* ---------- Notes de tir (v3.33) ---------- */
+/* Administrateur et moniteur de tir : saisie, enregistrement, validation ; lecture complète et chef de peloton : consultation.
+   Tout le monde peut télécharger le document Word d'une note. */
+const peutNoter = () => !!state.data && (!state.role || noteTir());
+const nt = { note: null, match: [] };
+const libArme = g => g.replace(/\s*\(dernier tir\)/i, "");
+/* « Famas › Bravo, Charlie · MAG » */
+function libModules(ids) {
+  const F = (ids || []).map(id => champById(id)).filter(Boolean);
+  if (!F.length) return (ids || []).length ? "Module supprimé" : "—";
+  const m = new Map();
+  F.forEach(f => { const a = armeDe(f, state.data.champs); if (!m.has(a)) m.set(a, []); if (a !== f.label) m.get(a).push(f.label); });
+  return [...m].map(([a, L]) => L.length ? `${libArme(a)} › ${L.join(", ")}` : libArme(a)).join(" · ");
+}
+const uniteDe = v => [v.escadron, v.peloton].filter(Boolean).join(" · ");
+function renderNotesTir() {
+  const q = norm($("#nt-q").value), etat = $("#nt-etat").value, byId = new Map(toutLePersonnel().map(p => [p.id, p]));
+  const N = [...state.data.notesTir].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.cree || "").localeCompare(a.cree || ""))
+    .filter(n => !etat || (etat === "valide") === !!n.valide)
+    .filter(n => !q || norm([n.lieu, libModules(n.champs), n.moniteurs, ...n.lignes.map(l => byId.get(l.id) ? nomPersonne(byId.get(l.id).v) : l.nom)].join(" ")).includes(q));
+  const recus = n => n.lignes.filter(l => recuTous(l, n.champs)).length;
+  $("#nt-liste").innerHTML = !state.data.notesTir.length ? `<p class="hint">Aucune note de tir pour l'instant.${peutNoter() ? " Cliquez sur « Nouvelle note de tir… »." : ""}</p>`
+    : !N.length ? `<p class="hint">Aucune note ne correspond à la recherche.</p>`
+    : `<table class="ls-tbl"><thead><tr><th>Date</th><th>Lieu</th><th>Modules</th><th>Moniteur(s)</th><th>Tireurs</th><th title="Reçus à tous les modules qu'ils ont tirés">Reçus</th><th>État</th></tr></thead><tbody>${
+      N.map(n => `<tr data-note="${esc(n.id)}" tabindex="0"><td>${n.date ? fmtIso(n.date) : "—"}</td><td>${esc(n.lieu || "—")}</td><td>${esc(libModules(n.champs))}</td><td>${esc(n.moniteurs || "—")}</td>
+          <td>${n.lignes.length}</td><td>${recus(n)}</td><td>${n.valide ? `<span class="badge b-ok" title="Validée le ${esc(fmtStamp(n.valide.t))}${n.valide.qui ? " par " + esc(n.valide.qui) : ""}">Validée</span>` : `<span class="badge b-warn">En cours</span>`}</td></tr>`).join("")}</tbody></table>`;
+}
+$("#nt-q").addEventListener("input", renderNotesTir);
+$("#nt-etat").addEventListener("change", renderNotesTir);
+const ntLecture = () => !peutNoter() || !!nt.note?.valide;
+function ouvrirNote(n) {
+  nt.note = cloner(n); nt.match = [];
+  const lecture = ntLecture(), M = state.data.meta;
+  $("#nt-titre").textContent = n.valide ? "Note de tir validée" : state.data.notesTir.some(x => x.id === n.id) ? "Note de tir" : "Nouvelle note de tir";
+  $("#nt-sous-titre").textContent = n.valide ? `Validée le ${fmtStamp(n.valide.t)}${n.valide.qui ? " par " + n.valide.qui : ""} : les dates des modules réussis ont été mises à jour dans les fiches.`
+    : `Chaque module est noté sur ${NOTE_MAX} : reçu à partir de ${NOTE_SEUIL}, sinon échec. En validant, la date des modules réussis est mise à jour dans les fiches.`;
+  $("#nt-date").value = n.date || "";
+  const lieux = [...new Set([...(M.lieuxTir || []), ...(n.lieu ? [n.lieu] : [])])].sort((a, b) => a.localeCompare(b, "fr"));
+  $("#nt-lieu").innerHTML = `<option value="">— Choisir —</option>` + options(lieux.map(l => [l, l]), n.lieu || "");
+  $("#nt-moniteurs").value = n.moniteurs || "";
+  $("#nt-texte").value = ""; $("#nt-cherche").value = ""; $("#nt-coller").open = false;
+  const E = [...new Set(toutLePersonnel().map(p => p.v.escadron).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+  const monEsc = state.role?.escadron;
+  $("#nt-esc").innerHTML = `<option value="">Tous les escadrons</option>` + options(E.map(e => [e, e]), monEsc && E.includes(monEsc) ? monEsc : "");
+  $("#nt-lieu-ajout").hidden = true;
+  ["#nt-date", "#nt-lieu", "#nt-moniteurs", "#nt-lieu-btn"].forEach(q => { $(q).disabled = lecture; });
+  $("#nt-saisie").hidden = lecture;
+  $("#nt-brouillon").hidden = $("#nt-valider").hidden = lecture;
+  $("#nt-suppr").hidden = !state.data.notesTir.some(x => x.id === n.id) || !(n.valide ? !state.role : peutNoter());
+  nt.ouverts = new Set(); $("#nt-cible").value = "";
+  ntRenderChamps(); ntRenderCible(); ntRenderTrouves(); ntRenderMatch(); ntRenderTbl();
+  $("#dlg-note").showModal();
+}
+$("#nt-nouvelle").addEventListener("click", () => {
+  if (!peutNoter()) return lectureSeule();
+  ouvrirNote({ id: uid(), date: isoLocal(today()), lieu: "", champs: [], moniteurs: state.role?.nom || "", lignes: [] });
+});
+$("#nt-liste").addEventListener("click", e => {
+  const tr = e.target.closest("[data-note]"); if (!tr) return;
+  const n = state.data.notesTir.find(x => x.id === tr.dataset.note); if (n) ouvrirNote(n);
+});
+$("#nt-liste").addEventListener("keydown", e => { if (e.key === "Enter") e.target.closest("[data-note]")?.click(); });
+/* Modules : cases à cocher par arme (plusieurs modules dans une même séance) */
+function ntRenderChamps() {
+  const C = champsTir(state.data.champs), choisis = new Set(nt.note.champs);
+  const D = [...C, ...nt.note.champs.filter(id => !C.some(f => f.id === id)).map(id => champById(id)).filter(Boolean)];
+  $("#nt-champs").innerHTML = casesChamps(D, choisis);
+  $("#nt-champs").querySelectorAll("input").forEach(cb => {
+    cb.disabled = ntLecture();
+    if (cb.dataset.grp !== undefined) cb.indeterminate = !cb.checked && D.some(f => f.groupe === cb.dataset.grp && choisis.has(f.id));
+  });
+}
+$("#nt-champs").addEventListener("change", e => {
+  const t = e.target, C = champsTir(state.data.champs), S = new Set(nt.note.champs);
+  if (t.dataset.grp !== undefined) C.filter(f => f.groupe === t.dataset.grp).forEach(f => t.checked ? S.add(f.id) : S.delete(f.id));
+  else if (t.dataset.id) t.checked ? S.add(t.dataset.id) : S.delete(t.dataset.id);
+  const ordre = C.map(f => f.id);   // ordre des champs du fichier (Bravo avant Charlie…)
+  const avant = nt.note.champs, A = armesNote(avant, state.data.champs);
+  nt.note.champs = [...S].sort((a, b) => ordre.indexOf(a) - ordre.indexOf(b));
+  /* Module ajouté : tiré par les tireurs déjà dans cette arme ; arme nouvelle : par personne (sauf si aucun module n'était coché) */
+  nt.note.champs.filter(id => !avant.includes(id)).forEach(id => {
+    const f = champById(id), ids = f ? A.find(a => a.arme === armeDe(f, state.data.champs))?.ids || [] : [];
+    nt.note.lignes.forEach(l => { l.notes ||= {}; l.notes[id] = !avant.length || (ids.length && ntDansArme(l, ids)) ? NOTE_MAX : null; });
+  });
+  ntRenderChamps(); ntRenderCible(); ntRenderTrouves(); ntRenderTbl();
+});
+/* Lieu : liste déroulante + ajout d'un lieu (gardé dans le fichier quand la note est enregistrée) */
+$("#nt-lieu-btn").addEventListener("click", () => { $("#nt-lieu-ajout").hidden = false; $("#nt-lieu-nouveau").value = ""; $("#nt-lieu-nouveau").focus(); });
+$("#nt-lieu-annuler").addEventListener("click", () => { $("#nt-lieu-ajout").hidden = true; });
+function ntAjouterLieu() {
+  const l = $("#nt-lieu-nouveau").value.replace(/\s+/g, " ").trim(); if (!l) return;
+  const sel = $("#nt-lieu"), ex = [...sel.options].find(o => o.value && norm(o.value) === norm(l));
+  if (!ex) sel.insertAdjacentHTML("beforeend", options([[l, l]], ""));
+  sel.value = ex ? ex.value : l;
+  $("#nt-lieu-ajout").hidden = true; ntResume();
+}
+$("#nt-lieu-ok").addEventListener("click", ntAjouterLieu);
+$("#nt-lieu-nouveau").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ntAjouterLieu(); } });
+/* Tableau par arme : chaque tireur n'apparaît que dans les armes qu'il a tirées (au moins un module de l'arme) */
+const ntArmes = () => armesNote(nt.note.champs, state.data.champs);
+const ntDansArme = (l, ids) => ids.some(id => aTire(l, id));
+/* Arme choisie dans « Ajouter pour » ("" = toutes les armes cochées) et ses modules */
+const ntCible = () => { const v = $("#nt-cible").value; return ntArmes().find(a => a.arme === v) || null; };
+const ntDeja = id => { const l = nt.note.lignes.find(x => x.id === id), c = ntCible(); return !!l && (!c || ntDansArme(l, c.ids)); };
+function ntRenderCible() {
+  const A = ntArmes(), v = $("#nt-cible").value;
+  $("#nt-cible").innerHTML = `<option value="">Toutes les armes cochées</option>` + options(A.map(a => [a.arme, libArme(a.arme)]), A.some(a => a.arme === v) ? v : "");
+  $("#nt-cible-fld").hidden = A.length < 2;
+}
+$("#nt-cible").addEventListener("change", () => { ntRenderTrouves(); ntRenderMatch(); });
+function ntAjouter(id) {
+  const p = toutLePersonnel().find(x => x.id === id);
+  if (!p || ntDeja(id)) return false;
+  const ids = ntCible()?.ids || nt.note.champs, l = nt.note.lignes.find(x => x.id === id);
+  if (l) { l.notes ||= {}; ids.forEach(c => { l.notes[c] = NOTE_MAX; }); return true; }
+  nt.note.lignes.push({ id, nom: nomPersonne(p.v), notes: Object.fromEntries(nt.note.champs.map(c => [c, ids.includes(c) ? NOTE_MAX : null])) });
+  return true;
+}
+/* Recherche dans le personnel des escadrons (nom, prénom, SAP, matricule), filtrée par escadron */
+const NT_TROUVES_MAX = 25;
+function ntRenderTrouves() {
+  const q = norm($("#nt-cherche").value.trim()), e = $("#nt-esc").value;
+  if (q.length < 2) { $("#nt-trouves").innerHTML = ""; return; }
+  const mots_ = q.split(/\s+/), c = ntCible();
+  const T = toutLePersonnel().filter(p => (!e || p.v.escadron === e) && mots_.every(m => norm([p.v.nom, p.v.prenom, p.v.sap, p.v.matricule, p.v.grade].join(" ")).includes(m))).sort(parGrade);
+  $("#nt-trouves").innerHTML = !T.length ? `<p class="hint">Personne ne correspond${e ? ` dans l'escadron ${esc(e)}` : ""}.</p>`
+    : `<table class="ls-tbl"><tbody>${T.slice(0, NT_TROUVES_MAX).map(p => `<tr><td>${esc(personLabel(p))}</td><td>${esc(uniteDe(p.v))}</td><td>${esc(p.v.sap ? "SAP " + p.v.sap : "")}</td>
+      <td>${ntDeja(p.id) ? `<span class="badge b-none">${c ? "Déjà au " + esc(libArme(c.arme)) : "Dans le tableau"}</span>` : `<button type="button" class="btn btn-gold" data-ajout="${esc(p.id)}">Ajouter</button>`}</td></tr>`).join("")}</tbody></table>`
+      + (T.length > NT_TROUVES_MAX ? `<p class="hint">${T.length - NT_TROUVES_MAX} autre(s) : précisez la recherche.</p>` : "");
+}
+$("#nt-cherche").addEventListener("input", ntRenderTrouves);
+$("#nt-esc").addEventListener("change", ntRenderTrouves);
+$("#nt-cherche").addEventListener("keydown", e => {   // Entrée : ajoute la seule personne trouvée
+  if (e.key !== "Enter") return; e.preventDefault();
+  const b = $("#nt-trouves").querySelectorAll("[data-ajout]"); if (b.length === 1) b[0].click();
+});
+$("#nt-trouves").addEventListener("click", e => {
+  const b = e.target.closest("[data-ajout]"); if (!b) return;
+  ntAjouter(b.dataset.ajout); $("#nt-cherche").value = ""; ntRenderTrouves(); ntRenderMatch(); ntRenderTbl(); $("#nt-cherche").focus();
+});
+/* Liste collée : chaque ligne est rapprochée d'une fiche ; « Oui » l'ajoute au tableau des résultats */
+function ntRenderMatch() {
+  if (!nt.match.length) { $("#nt-match").innerHTML = ""; return; }
+  const P = toutLePersonnel(), byId = new Map(P.map(p => [p.id, p])), tous = optionsPersonnel();
+  $("#nt-match").innerHTML = `<table class="ls-tbl imp-tbl"><thead><tr><th>Ligne</th><th>Personne du fichier</th><th>État</th><th></th></tr></thead><tbody>${
+    nt.match.map((l, i) => {
+      const deja = l.choix && ntDeja(l.choix), [cls, txt] = deja ? ["b-none", "Déjà dans le tableau"] : BADGES[l.etat] || BADGES.ignore;
+      const sugg = l.cands.map(id => byId.get(id)).filter(Boolean);
+      return `<tr><td class="brut">${esc(l.brut)}</td><td><select data-nm="${i}" aria-label="Personne pour ${esc(l.brut)}"><option value="">— Aucune —</option>${
+        sugg.length ? `<optgroup label="Suggestions">${sugg.map(p => `<option value="${esc(p.id)}">${esc(personLabel(p))}</option>`).join("")}</optgroup>` : ""}${tous}</select></td>
+        <td><span class="badge ${cls}">${txt}</span></td><td><button type="button" class="btn btn-gold" data-oui="${i}" ${!l.choix || deja ? "disabled" : ""}>Oui</button></td></tr>`; }).join("")}</tbody></table>
+    <div class="toolbar" style="margin:6px 0 0"><button type="button" class="btn" id="nt-oui-tous">Oui pour toutes les personnes trouvées</button></div>`;
+  $("#nt-match").querySelectorAll("select").forEach(sel => { sel.value = nt.match[sel.dataset.nm].choix; });
+}
+$("#nt-go").addEventListener("click", () => {
+  nt.match = lignesDepuisTexte($("#nt-texte").value).map(brut => Object.assign({ brut }, rapprocher(brut, toutLePersonnel())));
+  if (!nt.match.length) toast("Collez d'abord au moins un nom.");
+  ntRenderMatch();
+});
+$("#nt-match").addEventListener("change", e => {
+  const i = e.target.dataset.nm; if (i === undefined) return;
+  nt.match[i].choix = e.target.value; nt.match[i].etat = e.target.value ? "manuel" : "ignore";
+  ntRenderMatch();
+});
+$("#nt-match").addEventListener("click", e => {
+  if (e.target.id === "nt-oui-tous") {
+    const n = nt.match.filter(l => l.choix && (l.etat === "ok" || l.etat === "manuel")).filter(l => ntAjouter(l.choix)).length;
+    const reste = nt.match.filter(l => !ntDeja(l.choix));
+    if (!n) toast(reste.length ? "Choisissez la bonne personne pour les lignes à vérifier, puis cliquez sur « Oui »." : "Tout le monde est déjà dans le tableau.");
+    nt.match = reste; ntRenderMatch(); ntRenderTrouves(); ntRenderTbl();
+    if (!nt.match.length) $("#nt-texte").value = "";
+    return;
+  }
+  const b = e.target.closest("[data-oui]"); if (!b) return;
+  ntAjouter(nt.match[b.dataset.oui].choix);
+  nt.match.splice(+b.dataset.oui, 1);
+  if (!nt.match.length) $("#nt-texte").value = "";
+  ntRenderMatch(); ntRenderTrouves(); ntRenderTbl();
+});
+/* Tableau des résultats (v3.33) : UNE SECTION PAR ARME (comme les PV), un tireur n'est que dans les armes qu'il a tirées ;
+   case = la note (verte reçu, rouge échec), saisie au clavier (arrondie de NOTE_PAS en NOTE_PAS, Entrée = tireur suivant) ;
+   « — » = module non tiré (clic : noté NOTE_MAX). Nom figé à gauche quand le tableau défile. */
+const ntNomHtml = (l, p) => { const v = p?.v || {}; return p ? `${esc(v.grade || "")} <b>${esc((v.nom || "").toUpperCase())}</b> ${esc(v.prenom || "")}` : `<b>${esc(l.nom)}</b> <small class="hint">fiche supprimée</small>`; };
+function ntRenderTbl() {
+  const n = nt.note, lecture = ntLecture(), byId = new Map(toutLePersonnel().map(p => [p.id, p])), A = ntArmes();
+  const L = n.lignes.map((l, i) => ({ l, i, p: byId.get(l.id) }));
+  if (!L.length) { $("#nt-tbl").innerHTML = `<p class="hint">Aucun tireur pour l'instant${lecture ? "." : " : recherchez-les ci-dessus."}</p>`; ntResume(); return; }
+  const tete = id => { const f = champById(id); return f ? (armeDe(f, state.data.champs) === f.label ? "Note" : f.label) : "?"; };
+  const cellule = (x, id) => { const v = noteDe(x.l, id), lib = `${x.p ? nomPersonne(x.p.v) : x.l.nom} – ${tete(id)}`;
+    if (v === null) return lecture ? `<td class="nt-vide hint">—</td>`
+      : `<td class="nt-vide"><button type="button" class="nt-tire" data-tire="${x.i}" data-c="${esc(id)}" title="Pas tiré : cliquer pour le noter" aria-label="${esc(lib)} : pas tiré, cliquer pour noter">—</button></td>`;
+    const r = recuTir(v), cls = `nt-c ${r ? "ok" : "bad"}`, t = r ? "Reçu" : "Échec";
+    return lecture ? `<td class="${cls}" title="${t}"><strong>${v}</strong></td>`
+      : `<td class="${cls}" title="${t}"><input type="number" min="0" max="${NOTE_MAX}" step="${NOTE_PAS}" inputmode="numeric" value="${v}" data-n="${x.i}" data-c="${esc(id)}" aria-label="${esc(lib)}, sur ${NOTE_MAX}">${
+        ""}<button type="button" class="nt-x" data-non="${x.i}" data-c="${esc(id)}" title="N'a pas tiré ce module (absent de son annexe)" aria-label="${esc(lib)} : non tiré">✕</button></td>`; };
+  const tableau = (R, ids, arme) => `<div class="nt-scroll"><table class="ls-tbl nt-tbl"><thead><tr><th class="nt-nom">Tireur</th><th>SAP</th><th>Unité</th>${
+    ids.map(id => `<th class="nt-mod">${esc(tete(id))} <small>/${NOTE_MAX}</small></th>`).join("")}${lecture ? "" : "<th></th>"}</tr></thead><tbody>${
+    R.map((x, k) => `<tr><th scope="row" class="nt-nom"><span class="nt-num">${k + 1}</span>${ntNomHtml(x.l, x.p)}</th><td>${esc(x.p?.v.sap || "—")}</td><td>${esc(x.p ? uniteDe(x.p.v) : "")}</td>${
+      ids.map(id => cellule(x, id)).join("")}${lecture ? "" : `<td><button type="button" class="nt-sortir" ${arme ? `data-sortir="${x.i}" data-a="${esc(arme)}" title="N'a pas tiré au ${esc(libArme(arme))}"` : `data-retirer-tireur="${x.i}" title="Retirer de la note"`}>✕</button></td>`}</tr>`).join("")}</tbody></table></div>`;
+  const compte = (R, ids) => { const r = R.filter(x => modulesTires(x.l, ids).every(id => recuTir(noteDe(x.l, id)))).length;
+    return `${R.length} tireur${R.length > 1 ? "s" : ""} · <span class="${r < R.length ? "bad" : ""}">${r} reçu${r > 1 ? "s" : ""}</span>`; };
+  let h = "";
+  if (!A.length) h = `<section class="nt-arme"><h4>Tireurs <small>· ${L.length} · cochez les modules tirés ci-dessus</small></h4>${tableau(L, [], "")}</section>`;
+  else {
+    A.forEach(({ arme, ids }) => {
+      const R = L.filter(x => ntDansArme(x.l, ids)), autres = L.filter(x => !ntDansArme(x.l, ids));
+      h += `<section class="nt-arme" data-arme="${esc(arme)}"><h4>${esc(libArme(arme).toUpperCase())} <small>· ${R.length ? compte(R, ids) : "personne pour l'instant"}</small></h4>`
+        + (R.length ? tableau(R, ids, arme) : `<p class="hint">Personne n'a tiré au ${esc(libArme(arme))} : ${lecture ? "" : "ajoutez des tireurs ci-dessus (« Ajouter pour ») ou reprenez ceux de la note ci-dessous."}</p>`)
+        + (lecture || !autres.length ? "" : `<details class="nt-ajouts" data-a="${esc(arme)}" ${nt.ouverts?.has(arme) || !R.length ? "open" : ""}><summary>Ajouter des tireurs de la note au ${esc(libArme(arme))} (${autres.length})</summary><div>${
+          `<button type="button" class="btn btn-gold" data-entrer-tous="${esc(arme)}">Tous (${autres.length})</button>`}${
+          autres.map(x => `<button type="button" class="btn" data-entrer="${x.i}" data-a="${esc(arme)}">+ ${x.p ? esc(nomMoniteur(x.p.v)) : esc(x.l.nom)}</button>`).join("")}</div></details>`)
+        + `</section>`;
+    });
+    const sans = L.filter(x => !modulesTires(x.l, n.champs).length);
+    if (sans.length) h += `<section class="nt-arme"><h4>SANS MODULE TIRÉ <small>· ${sans.length} : ajoutez-les à une arme ou retirez-les</small></h4>${tableau(sans, [], "")}</section>`;
+  }
+  $("#nt-tbl").innerHTML = h;
+  ntResume();
+}
+/* Saisie au clavier : la note est arrondie (bornerNote), la case change de couleur sur place (pas de nouveau rendu : le focus reste) */
+function ntMajCase(inp) {
+  const l = nt.note.lignes[inp.dataset.n]; if (!l) return;
+  const v = inp.value.trim() === "" ? noteDe(l, inp.dataset.c) : bornerNote(inp.value);
+  l.notes ||= {}; l.notes[inp.dataset.c] = v; inp.value = v;
+  const td = inp.closest("td"), r = recuTir(v); td.className = `nt-c ${r ? "ok" : "bad"}`; td.title = r ? "Reçu" : "Échec";
+  const sec = td.closest(".nt-arme"), a = ntArmes().find(x => x.arme === sec?.dataset.arme);
+  if (a) { const R = nt.note.lignes.filter(x => ntDansArme(x, a.ids)), ok = R.filter(x => modulesTires(x, a.ids).every(id => recuTir(noteDe(x, id)))).length;
+    sec.querySelector("h4 small").innerHTML = `· ${R.length} tireur${R.length > 1 ? "s" : ""} · <span class="${ok < R.length ? "bad" : ""}">${ok} reçu${ok > 1 ? "s" : ""}</span>`; }
+  ntResume();
+}
+$("#nt-tbl").addEventListener("change", e => { if (e.target.matches("input[data-n]") && !ntLecture()) ntMajCase(e.target); });
+$("#nt-tbl").addEventListener("focusin", e => { if (e.target.matches("input[data-n]")) e.target.select(); });
+$("#nt-tbl").addEventListener("keydown", e => {   // Entrée (ou ↵ du pavé) : même module, tireur suivant (Maj+Entrée : précédent)
+  const t = e.target; if (!t.matches("input[data-n]") || e.key !== "Enter") return;
+  e.preventDefault(); ntMajCase(t);
+  const I = [...t.closest("tbody").querySelectorAll(`input[data-c="${CSS.escape(t.dataset.c)}"]`)], k = I.indexOf(t) + (e.shiftKey ? -1 : 1);
+  (I[k] || t).focus();
+});
+$("#nt-tbl").addEventListener("toggle", e => { const d = e.target.closest?.(".nt-ajouts"); if (d) { nt.ouverts ||= new Set(); d.open ? nt.ouverts.add(d.dataset.a) : nt.ouverts.delete(d.dataset.a); } }, true);
+$("#nt-tbl").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !nt.note || ntLecture()) return;
+  const L = nt.note.lignes, d = b.dataset, idsDe = a => ntArmes().find(x => x.arme === a)?.ids || [];
+  const noter = (l, ids, v) => { l.notes ||= {}; ids.forEach(c => { l.notes[c] = v; }); };
+  let focus = null;
+  if (d.non !== undefined) { noter(L[d.non], [d.c], null); focus = `[data-tire="${d.non}"][data-c="${CSS.escape(d.c)}"]`; }
+  else if (d.tire !== undefined) { noter(L[d.tire], [d.c], NOTE_MAX); focus = `[data-n="${d.tire}"][data-c="${CSS.escape(d.c)}"]`; }
+  else if (d.sortir !== undefined) {   // n'a pas tiré à cette arme ; plus aucun module tiré = retiré de la note
+    const l = L[d.sortir]; noter(l, idsDe(d.a), null);
+    if (!modulesTires(l, nt.note.champs).length) L.splice(+d.sortir, 1);
+  }
+  else if (d.entrer !== undefined) noter(L[d.entrer], idsDe(d.a), NOTE_MAX);
+  else if (d.entrerTous !== undefined) { const ids = idsDe(d.entrerTous); L.filter(l => !ntDansArme(l, ids)).forEach(l => noter(l, ids, NOTE_MAX)); }
+  else if (d.retirerTireur !== undefined) L.splice(+d.retirerTireur, 1);
+  else return;
+  ntRenderTbl(); ntRenderTrouves(); ntRenderMatch();
+  if (focus) $("#nt-tbl").querySelector(focus)?.focus();
+});
+/* Liste de suggestions sous un champ : multi = plusieurs noms séparés par des virgules (le dernier est complété),
+   texte(p) = ce qui est écrit, defaut() = personnes proposées quand le champ est vide (ex. commandants d'unité) */
+const SUGG_MAX = 8;
+function suggestions(input, { multi = false, texte, defaut = () => [] }) {
+  const box = document.createElement("div"); box.className = "sugg"; box.hidden = true; box.setAttribute("role", "listbox");
+  input.after(box);
+  let L = [], i = -1;
+  const morceau = () => multi ? input.value.split(",").pop() : input.value;
+  const fermer = () => { box.hidden = true; L = []; i = -1; };
+  const surligner = () => box.querySelectorAll("button").forEach((b, k) => b.classList.toggle("actif", k === i));
+  const ouvrir = () => {
+    if (!state.data || input.disabled || input.readOnly) return fermer();
+    const q = morceau().trim(), deja = new Set(multi ? input.value.split(",").slice(0, -1).map(x => norm(x)) : []);
+    L = (q.length >= 2 ? chercherPersonnes(toutLePersonnel(), q) : q ? [] : defaut()).filter(p => !deja.has(norm(texte(p.v)))).slice(0, SUGG_MAX);
+    i = L.length === 1 ? 0 : -1;
+    box.innerHTML = L.map((p, k) => `<button type="button" tabindex="-1" role="option" data-k="${k}"><span>${esc(texte(p.v))}</span><small>${esc([uniteDe(p.v), p.v.spe].filter(Boolean).join(" · "))}</small></button>`).join("");
+    box.hidden = !L.length; surligner();
+  };
+  const choisir = k => {
+    const p = L[k]; if (!p) return;
+    if (multi) { const t = input.value.split(","); t[t.length - 1] = texte(p.v); input.value = t.map(x => x.trim()).join(", ") + ", "; }
+    else input.value = texte(p.v);
+    fermer(); input.focus(); input.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  input.addEventListener("input", ouvrir);
+  input.addEventListener("focus", ouvrir);
+  input.addEventListener("blur", () => setTimeout(fermer, 150));
+  input.addEventListener("keydown", e => {
+    if (box.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); i = (i + (e.key === "ArrowDown" ? 1 : -1) + L.length) % L.length; surligner(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (i >= 0) choisir(i); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fermer(); }
+  });
+  box.addEventListener("mousedown", e => { e.preventDefault(); const b = e.target.closest("[data-k]"); if (b) choisir(+b.dataset.k); });
+}
+suggestions($("#nt-moniteurs"), { multi: true, texte: nomMoniteur });
+suggestions($("#nd-signataire"), { texte: nomSignataire, defaut: () => toutLePersonnel().filter(p => estCDU(p.v)).sort(parGrade) });
+function ntLireEntete() {
+  Object.assign(nt.note, { date: $("#nt-date").value, lieu: $("#nt-lieu").value, moniteurs: nettoyerMoniteurs($("#nt-moniteurs").value) });
+}
+function ntResume() {
+  const n = nt.note; if (!ntLecture()) ntLireEntete();
+  const tous = n.lignes.filter(l => recuTous(l, n.champs)).length, rien = n.lignes.filter(l => n.champs.length && !modulesTires(l, n.champs).length).length;
+  const ch = n.valide ? [] : noteChangements(n, state.data.personnes, state.data.champs), maj = new Set(ch.filter(c => !c.garde && !c.auto).map(c => c.p.id)).size;
+  $("#nt-resume").textContent = !n.lignes.length ? "" : `${n.lignes.length} tireur${n.lignes.length > 1 ? "s" : ""}`
+    + (!n.champs.length ? " · cochez au moins un module." : ` · ${tous} reçu${tous > 1 ? "s" : ""} à ${n.champs.length > 1 ? "tous les modules tirés" : "ce module"}`
+      + (rien ? ` · ${rien} sans aucun module tiré` : "")
+      + (n.valide ? "." : ` · à la validation : ${maj} fiche${maj > 1 ? "s" : ""} mise${maj > 1 ? "s" : ""} à jour au ${n.date ? fmtIso(n.date) : "?"}.`));
+}
+["#nt-date", "#nt-lieu"].forEach(q => $(q).addEventListener("change", () => nt.note && ntResume()));
+/* Enregistre la note dans les données (et le lieu ajouté dans la liste des lieux) ; valider = dates des modules réussis mises à jour */
+function ntEnregistrer(valider) {
+  if (!peutNoter()) return lectureSeule();
+  ntLireEntete();
+  const n = nt.note, err = !n.date ? "Indiquez la date du tir." : !n.lieu ? "Choisissez le lieu (ou ajoutez-le avec « + Lieu »)." : !n.champs.length ? "Cochez au moins un module tiré."
+    : valider && !n.lignes.length ? "Ajoutez au moins un tireur." : "";
+  if (err) return toast(err);
+  n.lignes.forEach(l => { l.notes = Object.fromEntries(n.champs.map(id => [id, noteDe(l, id)])); });   // modules décochés retirés
+  const ch = valider ? noteChangements(n, state.data.personnes, state.data.champs) : [], maj = ch.filter(c => !c.garde);
+  const echecs = n.lignes.reduce((t, l) => t + echecsDe(l, n.champs), 0);
+  const rien = n.lignes.filter(l => !modulesTires(l, n.champs).length);
+  if (valider && rien.length) return toast(`${rien.map(l => l.nom).join(", ")} : aucun module tiré. Remettez une note ou retirez-le du tableau.`);
+  if (valider && !confirm(`Valider la note de tir du ${fmtIso(n.date)} (${libModules(n.champs)}) ?\n\n${n.lignes.length} tireur(s), ${echecs} module(s) en échec. La date des modules réussis sera mise à jour dans les fiches. La note ne pourra plus être modifiée.`)) return;
+  const libelle = `Note de tir du ${fmtIso(n.date)} (${libModules(n.champs)}, ${n.lieu})`;
+  modif(valider ? `${libelle} validée` : `${libelle} enregistrée`,
+    n.lignes.map(l => `${l.nom} : ${n.champs.map(id => !aTire(l, id) ? "non tiré" : `${noteDe(l, id)}/${NOTE_MAX}${recuTir(noteDe(l, id)) ? "" : " (échec)"}`).join(", ")}`), [...new Set(n.lignes.map(l => l.id))]);
+  const M = state.data.meta;
+  if (n.lieu && !M.lieuxTir.some(l => norm(l) === norm(n.lieu))) M.lieuxTir = [...M.lieuxTir, n.lieu].sort((a, b) => a.localeCompare(b, "fr"));
+  n.modifie = new Date().toISOString(); n.cree ||= n.modifie; n.qui ||= state.auteur || "";
+  if (valider) { n.valide = { t: n.modifie, qui: state.auteur || "" }; maj.forEach(c => { c.p.v[c.f.id] = c.apres; }); }
+  const i = state.data.notesTir.findIndex(x => x.id === n.id);
+  if (i < 0) state.data.notesTir.push(cloner(n)); else state.data.notesTir[i] = cloner(n);
+  $("#dlg-note").close();
+  markDirty(true); render(); renderNotesTir();
+  const fiches = new Set(maj.filter(c => !c.auto).map(c => c.p.id)).size;
+  toast(valider ? `Note validée : ${fiches} fiche(s) mise(s) à jour. Pensez à enregistrer le fichier.` : "Note enregistrée (en cours). Pensez à enregistrer le fichier.");
+}
+$("#nt-brouillon").addEventListener("click", () => ntEnregistrer(false));
+$("#form-note").addEventListener("submit", e => { e.preventDefault(); ntEnregistrer(true); });
+$("#nt-suppr").addEventListener("click", () => {
+  const n = nt.note; if (!n) return;
+  if (n.valide ? reserveAdmin() : !peutNoter() && lectureSeule()) return;
+  if (!confirm(`Supprimer cette note de tir ?${n.valide ? " Les dates déjà mises à jour dans les fiches restent." : ""}`)) return;
+  modif(`Note de tir du ${n.date ? fmtIso(n.date) : "?"} supprimée`, [], n.lignes.map(l => l.id));
+  state.data.notesTir = state.data.notesTir.filter(x => x.id !== n.id);
+  $("#dlg-note").close();
+  markDirty(true); render(); renderNotesTir();
+});
+/* Document Word (compte rendu + annexe) depuis le modèle intégré ; nom du fichier : Note_de_tir_JJ_MM_AAAA.docx */
+/* PV Word : un fichier par arme. Renvoie [{ fichier, blob }] ou null (note incomplète / export refusé) */
+async function ntPVs() {
+  const n = nt.note; if (!n) return null;
+  if (!ntLecture()) ntLireEntete();
+  if (!n.date || !n.champs.length || !n.lignes.length) { toast("Pour le PV : la date, au moins un module et au moins un tireur."); return null; }
+  const pvs = pvsNoteTir(n, toutLePersonnel(), state.data.champs, state.data.meta.noteTirDoc || {});
+  if (!pvs.length) { toast("Aucun module tiré : rien à mettre dans le PV."); return null; }
+  if (!confirm(AVERT_EXPORT)) return null;
+  const modele = fromB64($("#modele-note-tir").textContent.trim());
+  try { return { pvs, F: await Promise.all(pvs.map(async x => ({ fichier: x.fichier, blob: await docxNoteTir(modele, x) }))) }; }
+  catch (x) { alert("PV impossible à créer : " + x.message); return null; }
+}
+const telecharger = F => F.forEach((x, k) => setTimeout(() => download(x.blob, x.fichier), k * 400));   // plusieurs fichiers : espacés
+const avisSignataire = () => {
+  const R = state.data.meta.noteTirDoc || {}; if (R.signataire) return "";
+  const a = signataireAuto(nt.note, toutLePersonnel());
+  return a ? ` Signé par le commandant d'unité trouvé dans les fiches : ${a}.` : state.role ? " Sans signataire : demandez à un administrateur de le régler." : " Sans signataire : réglez-le dans Actions › Signature du document Word.";
+};
+$("#nt-word").addEventListener("click", async () => {
+  const r = await ntPVs(); if (!r) return;
+  telecharger(r.F);
+  toast(`${r.F.length > 1 ? `${r.F.length} PV téléchargés (un par arme)` : "PV téléchargé"}.${avisSignataire()}`);
+});
+/* Envoyer par mail : une page web ne peut pas joindre de fichier à un mail. Partage du système (Windows, Mac, téléphone) si le
+   navigateur sait partager des fichiers ; sinon les PV sont téléchargés et la messagerie s'ouvre (destinataires, objet, texte). */
+let ntMail = null;
+$("#nt-mail").addEventListener("click", async () => {
+  const r = await ntPVs(); if (!r) return;
+  ntMail = r;
+  const m = mailPV(nt.note, r.pvs), R = state.data.meta.noteTirDoc || {};
+  $("#nm-a").value = R.mails || ""; $("#nm-objet").value = m.sujet; $("#nm-corps").value = m.corps;
+  $("#nm-fichiers").textContent = r.F.map(x => x.fichier).join(" · ");
+  let partage = false; try { partage = !!navigator.canShare?.({ files: r.F.map(x => new File([x.blob], x.fichier, { type: x.blob.type })) }); } catch { /* non pris en charge */ }
+  $("#nm-partager").hidden = !partage;
+  $("#dlg-nt-mail").showModal();
+});
+$("#nm-partager").addEventListener("click", async () => {
+  if (!ntMail) return;
+  try {
+    await navigator.share({ files: ntMail.F.map(x => new File([x.blob], x.fichier, { type: x.blob.type })), title: $("#nm-objet").value, text: $("#nm-corps").value });
+    $("#dlg-nt-mail").close();
+  } catch (x) { if (x.name !== "AbortError") toast("Partage impossible : utilisez « Télécharger et ouvrir la messagerie »."); }
+});
+$("#form-nt-mail").addEventListener("submit", e => {
+  e.preventDefault(); if (!ntMail) return;
+  telecharger(ntMail.F);
+  const q = encodeURIComponent, a = $("#nm-a").value.split(/[;,\s]+/).filter(x => x.includes("@"));
+  const url = `mailto:${a.map(q).join(",")}?subject=${q($("#nm-objet").value)}&body=${q($("#nm-corps").value)}`;
+  setTimeout(() => { const l = document.createElement("a"); l.href = url; document.body.appendChild(l); l.click(); l.remove(); }, ntMail.F.length * 400 + 200);
+  $("#dlg-nt-mail").close();
+  toast(`PV téléchargé${ntMail.F.length > 1 ? "s" : ""} : joignez ${ntMail.F.length > 1 ? "les fichiers" : "le fichier"} (dossier Téléchargements) au message qui s'ouvre.`, 8000);
+});
+$("#dlg-nt-mail").addEventListener("close", () => { ntMail = null; });
+/* Signature et pied de page du document (administrateur) : chiffrés avec le reste, jamais dans le modèle public */
+$("#nt-doc-reglages").addEventListener("click", () => {
+  if (reserveAdmin()) return;
+  const R = state.data.meta.noteTirDoc || {};
+  $("#nd-signataire").value = R.signataire || ""; $("#nd-mention").value = R.mention ?? "par intérim.";
+  $("#nd-suivi").value = R.suiviPar || ""; $("#nd-mail").value = R.suiviMail || ""; $("#nd-envoi").value = R.mails || "";
+  $("#dlg-note-doc").showModal();
+});
+$("#form-note-doc").addEventListener("submit", e => {
+  e.preventDefault();
+  if (reserveAdmin()) return;
+  const v = q => $(q).value.replace(/\s+/g, " ").trim();
+  const R = { signataire: v("#nd-signataire"), mention: v("#nd-mention"), suiviPar: v("#nd-suivi"), suiviMail: v("#nd-mail"),
+    mails: $("#nd-envoi").value.split(/[;,\s]+/).filter(x => x.includes("@")).join("; ") };
+  if (JSON.stringify(R) !== JSON.stringify(state.data.meta.noteTirDoc || {})) {
+    modif("Signature du document des notes de tir modifiée");
+    state.data.meta.noteTirDoc = R; markDirty();
+  }
+  $("#dlg-note-doc").close();
+  toast("Signature du document enregistrée. Pensez à enregistrer le fichier.");
 });
 
 /* ---------- À faire : échéances ---------- */

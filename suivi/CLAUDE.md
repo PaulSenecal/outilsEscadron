@@ -128,6 +128,55 @@ mis à jour sans marquer le fichier comme modifié).
 - Session verrouillée : même rôle ET même compte (session.compte, session.principalEnv). #dlg-cle : son propre mot de passe.
 - Tests UI : une seule paire RSA pour tout le scénario (generateKey remplacé, gain de temps), comptesKdf à 1000 itérations.
 
+### Moniteur de tir et notes de tir (v3.33)
+- Compte nommé type "moniteur" (TYPES_COMPTE, section « Moniteurs de tir » de #dlg-acces) : même clé que les autres comptes (tout le fichier),
+  role = { id, capitaine: true, moniteur: true, nom } (refusé avec { chef: false } comme le lecteur). estMoniteur(). Lecture seule partout
+  SAUF les notes de tir : markDirty(true) accepté (chef ou noteTir()), save / annuler permis, body.notes-tir affiche #btn-save / #btn-undo
+  et #nt-nouvelle. noteTir() = state.role.capitaine : moniteur ET lecture complète (CDU, adjoints, ancien capitaine) saisissent,
+  modifient et valident les notes de tir (choix de l'utilisateur) ; peutNoter() = administrateur ou noteTir(). Chefs : pas de notes de tir. Enregistre tout le fichier (encryptData, enveloppe commune recopiée). Limite : comme le chef, protection par l'outil.
+- data.notesTir : [{ id, date, lieu, champs (modules = champs date des armes, champsTir, PLUSIEURS possibles), moniteurs,
+  lignes: [{ id, nom (au moment de la saisie), notes: { champId: note } }], cree, qui, modifie, valide?: { t, qui } }] ; ancienne forme
+  (champ, note) migrée par normaliserNote. meta.lieuxTir (ajout via « + Lieu », gardé à l'enregistrement de la note).
+  Restent dans le bloc principal (pas dans les parties des chefs). Fusion : notes par id (comme les listes), lieux par fusionListe.
+- Chaque module noté sur NOTE_MAX = 50, compteur de NOTE_PAS = 5 (bornerNote), reçu si note ≥ NOTE_SEUIL = 40 (recuTir), sinon « Échec » ;
+  noteDe(l, id) = NOTE_MAX si absent. Validation : noteChangements → seanceChangements par personne avec ses modules réussis (date plus
+  récente gardée, « Dernier tir » suit), note figée. Supprimer : en cours = administrateur ou moniteur ; validée = administrateur.
+- Page #view-tir (menu Suivi, page d'accueil du moniteur), fenêtre #dlg-note : cases des modules (#nt-champs, casesChamps), recherche
+  dans le personnel (#nt-esc + #nt-cherche, toutLePersonnel, nom / prénom / SAP / matricule, bouton « Ajouter ») ou liste collée
+  (rapprocher, « Oui »). Tableau des résultats (ntRenderTbl) : UNE SECTION .nt-arme PAR ARME (armesNote(ids, champs) → [{ arme, ids }],
+  logique pure) ; un tireur n'est dans une arme que s'il a tiré au moins un de ses modules (ntDansArme). Colonnes : Tireur (th.nt-nom
+  figé, sticky) / SAP / unité / un module par colonne / ✕ (data-sortir : modules de l'arme à null ; plus aucun module = retiré de la note).
+  Case = input number (data-n, data-c) vert / rouge, saisie au clavier (ntMajCase sur place, sans nouveau rendu ; bornerNote ; Entrée =
+  tireur suivant, Maj+Entrée précédent), ✕ au survol (data-non) ; « — » = non tiré (data-tire → NOTE_MAX). « Ajouter pour » (#nt-cible,
+  visible à partir de 2 armes, ntCible / ntDeja) : ajout limité aux modules de cette arme (les autres à null). Details .nt-ajouts :
+  reprendre des tireurs de la note (data-entrer, data-entrer-tous). Module coché : NOTE_MAX pour les tireurs déjà dans son arme, null
+  sinon (arme nouvelle = section vide) ; si aucun module n'était coché, tout le monde. Section « Sans module tiré » si besoin.
+- Document Word (#nt-word, tout le monde, AVERT_EXPORT) : modèle .docx en base64 dans <script type="application/octet-stream"
+  id="modele-note-tir"> (hors du script : pas dans l'empreinte CSP). Modèle ANONYMISÉ (nom du signataire, « dossier suivi par », mail,
+  auteur / société des propriétés retirés) : champs {{DATE_DOC}} {{DATE_TIR}} {{SIGNATAIRE}} {{MENTION}} {{LIEU}} {{MODULES}} {{ARME}}
+  {{MONITEURS}} {{SUIVI_PAR}} {{SUIVI_MAIL}} {{ANNEXE}}, tableau {{MODULE}} / {{SAP}} {{GRADE}} {{NOM}} {{PRENOM}} {{UNITE}} {{NOTE}}.
+  {{UNITE}} = uniteDoc : « 5e ESC » ; EXCEPTION voulue : la 2CIE est aussi écrite « 5e ESC » dans les PV de tir.
+  UN PV PAR ARME (armeDe : groupe Famas / HK / Glock, chaque « Autre arme » seule), UNE ANNEXE PAR MODULE (comme les PV papier) : le bloc
+  du paragraphe {{ANNEXE}} (pageBreakBefore) jusqu'au sectPr final (tableau + liste de diffusion) est répété (documentPV), ANNEXE I, II…
+  Logique pure : pvsNoteTir → [{ arme, fichier « PV TIR FAMAS JJMMAAAA.docx », valeurs, annexes: [{ valeurs { ANNEXE, MODULES }, module, lignes }] }]
+  (annexe = tireurs qui ont tiré ce module ; PV sans annexe omis), tableauDocx (une colonne module), remplirModele (xmlEsc),
+  docxNoteTir(modele, pv) (unzip avec binaire + zipStore avec type), mailPV (objet, texte). Moniteurs écrits « A / B ».
+- Module non tiré par un tireur (v3.33) : notes[champId] = null (bouton ✕ de la case, « Tiré » remet NOTE_MAX). aTire, modulesTires,
+  recuTous (reçu à tous les modules tirés, au moins un), echecsDe ; noteChangements l'ignore ; validation refusée si un tireur n'a tiré aucun
+  module. noteDe renvoie null dans ce cas : toujours tester aTire avant recuTir.
+- Envoi par mail (#nt-mail → #dlg-nt-mail) : une page ne peut pas joindre de fichier à un mailto. navigator.canShare({ files }) → bouton
+  « Partager les fichiers… » (navigator.share) ; sinon / sinon choisi : PV téléchargés (espacés de 400 ms) puis mailto: destinataires
+  (meta.noteTirDoc.mails, réglés dans #dlg-note-doc, modifiables), objet, texte. AVERT_EXPORT avant.
+- Signature : meta.noteTirDoc { signataire, mention, suiviPar, suiviMail, mails } (#dlg-note-doc, Actions › Signature du document Word,
+  administrateur) : JAMAIS de nom réel dans le modèle publié (test « modèle anonyme »). Pour changer le modèle : le préparer hors du
+  dépôt (champs {{CLÉ}} dans un seul run), l'anonymiser, puis le remettre en base64.
+- Suggestions de personnes (suggestions(input, { multi, texte, defaut }) : div.sugg sous le champ, flèches / Entrée / Échap,
+  chercherPersonnes sur toutLePersonnel) : #nt-moniteurs (multi, nomMoniteur = « SGT DUPONT », virgules nettoyées par
+  nettoyerMoniteurs) et #nd-signataire (nomSignataire = grade en toutes lettres GRADES_LONGS + Prénom NOM ; champ vide = commandants
+  d'unité proposés, estCDU : emploi CARTEC v.spe « Commandant d'unité »). Signataire non réglé : signataireAuto (CDU de l'escadron le
+  plus représenté parmi les tireurs, ou le seul du fichier, sinon vide) ; le réglage meta.noteTirDoc passe toujours avant.
+- À venir : PV SCP/PSC1.
+
 ### Format du fichier
 { format: "suivi-personnel", version: 2, cleId,
   principal: { kdf: { name: "PBKDF2", hash: "SHA-256", iterations, salt }, iv, cle },

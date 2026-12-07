@@ -17,7 +17,7 @@ const L = vm.runInContext(`({ state, pelotonPour, titrePeloton, idPeloton, empty
   permisEtat, defaultReglesPermis, seanceChangements, echeances, diffFiche, journaliser, JOURNAL_MAX, statFormation, statutTaux,
   statusOf, reoBlocs, groupesPeloton, defaultChamps, SCHEMA, fusionner, ITER, forceMotDePasse, controleQualite, historiquePersonne,
   seuilAlerte, isoLocal, today, lireCartec, planCartec, appliquerCartec, escadronPropose, reoBlocs, lireUIR, planUIR, appliquerUIR,
-  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS })`, ctx);
+  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS, champsTir, noteChangements, recuTir, bornerNote, fusionListe, NOTE_SEUIL, normaliserNote, pvsNoteTir, armesNote, mailPV, recuTous, aTire, docxNoteTir, unzip, tableauDocx, remplirModele, uniteDoc, dateLongue, nettoyerMoniteurs, nomMoniteur, nomSignataire, signataireAuto, chercherPersonnes })`, ctx);
 
 let ok = 0, ko = 0;
 /* Fichier au format 1 (ancien) : données chiffrées directement par la clé dérivée du mot de passe */
@@ -902,6 +902,131 @@ await test("Jours d'activité : période, saisie, comptes, fusion, partie d'un c
   egal(f.conflits.length, 0);
   egal(f.data.personnes[0].j, { "2026-01-10": "ter", "2026-01-11": "ins", "2026-01-12": "mis" });
   egal(f.data.personnes[0].v.grade, "MDL");
+});
+
+await test("Notes de tir : modules, seuil, compteur, dates des reçus, fusion", () => {
+  const d = demo(), C = d.champs;
+  const mods = L.champsTir(C).map(f => f.id);
+  vrai(mods.includes("famas_b") && mods.includes("hk_gpb") && mods.includes("mag") && mods.includes("glock_c"), "modules des armes proposés");
+  vrai(!mods.some(id => /_tir$/.test(id)) && !mods.includes("psc1"), "ni « Dernier tir » ni secourisme");
+  egal(L.NOTE_SEUIL, 40);
+  egal([L.recuTir(40), L.recuTir(35), L.recuTir(50), L.recuTir(0)], [true, false, true, false], "reçu à partir de 40");
+  egal([L.bornerNote(55), L.bornerNote(-5), L.bornerNote(45), L.bornerNote(42)], [50, 0, 45, 40], "compteur de 5 en 5, de 0 à 50");
+  const [a, b, c] = d.personnes;
+  a.v.famas_b = "2026-01-01"; b.v.famas_b = "2026-12-01"; delete c.v.famas_b; a.v.famas_tir = "2026-01-01"; delete a.v.famas_c; delete b.v.famas_c;
+  const note = { id: "n1", date: "2026-06-15", lieu: "Camp", champs: ["famas_b", "famas_c"], lignes: [
+    { id: a.id, notes: { famas_b: 45, famas_c: 35 } }, { id: b.id, notes: { famas_b: 40, famas_c: 40 } }, { id: c.id, notes: { famas_b: 35, famas_c: 30 } }, { id: a.id, notes: {} }] };
+  const ch = L.noteChangements(note, d.personnes, C), maj = ch.filter(x => !x.garde);
+  egal(maj.filter(x => !x.auto).map(x => [x.p.id, x.f.id]), [[a.id, "famas_b"], [b.id, "famas_c"]], "modules réussis seulement ; l'échec ne change rien ; doublon ignoré");
+  vrai(ch.some(x => x.garde && x.p.id === b.id && x.f.id === "famas_b"), "date plus récente déjà saisie gardée");
+  egal(maj.filter(x => x.auto && x.f.id === "famas_tir").map(x => x.p.id), [a.id, b.id], "le « Dernier tir » suit, une fois par personne");
+  egal(L.noteChangements({ ...note, champs: [] }, d.personnes, C), [], "sans module : rien");
+  const nonTire = { ...note, lignes: [{ id: c.id, notes: { famas_b: null, famas_c: 45 } }] };
+  egal(L.noteChangements(nonTire, d.personnes, C).filter(x => !x.auto && !x.garde).map(x => x.f.id), ["famas_c"], "module non tiré : date inchangée");
+  egal(L.normaliserNote(JSON.parse(JSON.stringify(nonTire))).lignes[0].notes, { famas_b: null, famas_c: 45 }, "« non tiré » gardé à la relecture");
+  // Ancienne forme (un seul module)
+  egal(L.normaliserNote({ id: "x", champ: "famas_b", lignes: [{ id: "p", note: 35 }] }), { id: "x", lignes: [{ id: "p", notes: { famas_b: 35 } }], champs: ["famas_b"] });
+  // Fusion : notes par identifiant, lieux ajoutés des deux côtés
+  egal(L.fusionListe(["A", "B"], ["A", "B", "C"], ["B", "D"]), ["B", "D", "C"], "ajouts gardés, retrait (A) gardé");
+  const A = L.normalize({ ...L.emptyData("t") });
+  vrai(Array.isArray(A.notesTir) && Array.isArray(A.meta.lieuxTir), "normalize : notesTir et lieuxTir");
+  const B = copie(A), M = copie(A);
+  B.notesTir.push({ ...note, id: "nB" }); B.meta.lieuxTir = ["Mailly"];
+  M.notesTir.push({ ...note, id: "nM" }); M.meta.lieuxTir = ["Suippes"];
+  const f = L.fusionner(A, B, M);
+  egal([f.conflits.length, f.data.notesTir.map(n => n.id).sort(), f.data.meta.lieuxTir.sort()], [0, ["nB", "nM"], ["Mailly", "Suippes"]]);
+  const B2 = copie(B), M2 = copie(B); B2.notesTir[0].lieu = "X"; M2.notesTir[0].lieu = "Y";
+  egal(L.fusionner(B, B2, M2).conflits.length, 1, "même note changée des deux côtés : conflit");
+});
+
+await test("Notes de tir : un PV Word par arme, une annexe par module, non tirés exclus, sans nom réel", async () => {
+  const d = demo(), C = d.champs, [a, b] = d.personnes;
+  a.v.sap = "123456"; a.v.escadron = "5ESC"; a.v.nom = "DURAND"; a.v.prenom = "Léa"; a.v.grade = "MDL";
+  const b64 = html.match(/<script type="application\/octet-stream" id="modele-note-tir">([\s\S]*?)<\/script>/)[1].replace(/\s+/g, "");
+  const modele = L.fromB64(b64), brut = new TextDecoder("latin1").decode(modele);
+  // a tire Famas Bravo + Charlie mais pas le HK ; « supprimee » (fiche supprimée) ne tire que le HK Bravo
+  const note = { id: "n", date: "2026-09-20", lieu: "Camp & cie", moniteurs: "SGT A <B>, MDL C,", champs: ["famas_b", "famas_c", "hk_b"],
+    lignes: [{ id: a.id, nom: "MDL DURAND Léa", notes: { famas_b: 45, famas_c: 35, hk_b: null } }, { id: "supprimee", nom: "SGT ANCIEN Paul", notes: { famas_b: null, famas_c: null } }] };
+  egal([L.aTire(note.lignes[0], "hk_b"), L.aTire(note.lignes[0], "famas_b"), L.recuTous(note.lignes[1], note.champs)], [false, true, true]);
+  egal(L.recuTous(note.lignes[0], note.champs), false, "échec au Charlie");
+  const pvs = L.pvsNoteTir(note, d.personnes, C, { signataire: "Capitaine® Test FICTIF", mention: "", suiviPar: "CNE Exemple", suiviMail: "x@example.org" }, "2026-12-06");
+  egal(pvs.map(x => [x.arme, x.fichier, x.annexes.map(y => [y.valeurs.ANNEXE, y.module, y.lignes.length])]),
+    [["FAMAS", "PV TIR FAMAS 20092026.docx", [["I", "BRAVO", 1], ["II", "CHARLIE", 1]]], ["HK", "PV TIR HK 20092026.docx", [["I", "BRAVO", 1]]]]);
+  const [famas, hk] = pvs;
+  egal([famas.valeurs.DATE_TIR, famas.valeurs.DATE_DOC, famas.valeurs.MONITEURS], ["dimanche 20 septembre 2026", "6 décembre 2026", "SGT A <B> / MDL C"]);
+  egal(famas.annexes[0].lignes[0], { SAP: "123456", GRADE: "MDL", NOM: "DURAND", PRENOM: "Léa", UNITE: "5e ESC", notes: ["45/50"] });
+  egal(famas.annexes[1].lignes[0].notes, ["35/50 (échec)"]);
+  egal(L.armesNote(["famas_b", "hk_b", "famas_c", "inconnu"], C).map(a => [a.arme.replace(/ \(.*/, ""), a.ids]), [["Famas", ["famas_b", "famas_c"]], ["HK", ["hk_b"]]], "modules groupés par arme");
+  egal([L.uniteDoc("5ESC"), L.uniteDoc("2CIE"), L.uniteDoc("En attente")], ["5e ESC", "5e ESC", "En attente"], "PV de tir : la 2CIE écrite « 5e ESC »");
+  egal(hk.annexes[0].lignes[0].NOM, "SGT ANCIEN Paul", "fiche supprimée : nom gardé dans la note, seul au HK");
+  vrai(L.mailPV(note, pvs).sujet === "PV de tir du 20/09/2026 – FAMAS, HK" && L.mailPV(note, pvs).corps.includes("PV TIR HK 20092026.docx : module BRAVO (1 tireur)"), "mail préparé");
+  const blob = await L.docxNoteTir(modele, famas), buf = await blob.arrayBuffer();
+  egal(blob.type, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  const F = await L.unzip(buf, () => true, n => /\.jpe?g$/.test(n));
+  vrai(F["word/media/image1.jpeg"]?.length > 10000, "logo gardé (binaire)");
+  const doc = F["word/document.xml"], txt = doc.replace(/<[^>]+>/g, "");
+  vrai(!/\{\{/.test(doc) && !/\{\{/.test(F["word/footer1.xml"]), "tous les champs remplis");
+  ["dimanche 20 septembre 2026", "Camp &amp; cie", "SGT A &lt;B&gt; / MDL C", "Capitaine® Test FICTIF", "DURAND", "Léa", "5e ESC", "45/50", "35/50 (échec)",
+    "ANNEXE I", "ANNEXE II", "module BRAVO", "module CHARLIE", "« FAMAS »"].forEach(x => vrai(txt.includes(x), "manque : " + x));
+  vrai(!txt.includes("ANCIEN") && !txt.includes("HK"), "PV Famas : ni le tireur HK seul, ni le HK");
+  egal((doc.match(/<w:tbl>/g) || []).length, 2, "un tableau par annexe");
+  egal((doc.match(/<w:gridCol /g) || []).length, 12, "2 × (5 colonnes fixes + 1 module)");
+  egal((doc.match(/<w:tr[ >]/g) || []).length, 4, "2 × (en-tête + 1 tireur)");
+  egal((doc.match(/<w:pageBreakBefore\/>/g) || []).length, 2, "chaque annexe sur une nouvelle page");
+  egal((txt.match(/LISTE DE DIFFUSION/g) || []).length, 2, "liste de diffusion après chaque annexe, comme les PV papier");
+  vrai(F["word/footer1.xml"].includes("x@example.org") && F["word/footer1.xml"].includes("CNE Exemple"), "pied de page");
+  const docHK = (await L.unzip(await (await L.docxNoteTir(modele, hk)).arrayBuffer(), n => n === "word/document.xml"))["word/document.xml"].replace(/<[^>]+>/g, "");
+  vrai(docHK.includes("ANCIEN") && !docHK.includes("DURAND") && !docHK.includes("ANNEXE II"), "PV HK : son seul tireur, une annexe");
+  // Le modèle publié ne contient aucun nom ni adresse réels
+  const tout = Object.entries(await L.unzip(modele.buffer.slice(modele.byteOffset, modele.byteOffset + modele.byteLength), () => true, n => /\.jpe?g$/.test(n)))
+    .filter(([n]) => !/\.jpe?g$/.test(n)).map(([, x]) => x).join(" ").toLowerCase();
+  vrai(!/@intradef|dossier suivi par\s*:\s*[a-z]/.test(tout.replace(/<[^>]+>/g, "")) && !/<dc:creator>[^<]/.test(tout) && !/<company>[^<]/.test(tout), "modèle anonyme");
+  vrai(brut.startsWith("PK"), "modèle .docx");
+});
+
+await test("Notes de tir : moniteurs (grade nom) et commandant d'unité en signature", async () => {
+  const d = demo(), [a, b, c] = d.personnes;
+  egal(L.nettoyerMoniteurs(" SGT  DUPONT, ,MDL MARTIN, "), "SGT DUPONT, MDL MARTIN");
+  egal(L.nomMoniteur({ grade: "SGT", nom: "Dupont", prenom: "Luc" }), "SGT DUPONT");
+  egal(L.nomSignataire({ grade: "CNE", nom: "Fictif", prenom: "Test" }), "Capitaine Test FICTIF");
+  egal(L.nomSignataire({ grade: "XYZ", nom: "Fictif", prenom: "Test" }), "XYZ Test FICTIF", "grade inconnu : abrégé gardé");
+  Object.assign(a.v, { nom: "ZORGLUB", prenom: "Ana", grade: "MDL", sap: "987654" });
+  egal(L.chercherPersonnes(d.personnes, "zorg an").map(p => p.id), [a.id]);
+  egal(L.chercherPersonnes(d.personnes, "987654").map(p => p.id), [a.id], "par SAP");
+  d.personnes.forEach(p => { delete p.v.spe; });
+  const note = { lignes: [{ id: a.id }] };
+  egal(L.signataireAuto(note, d.personnes), "", "aucun commandant d'unité");
+  Object.assign(b.v, { spe: "COMMANDANT D'UNITE", grade: "CNE", nom: "Fictif", prenom: "Test", escadron: a.v.escadron });
+  egal(L.signataireAuto(note, d.personnes), "Capitaine Test FICTIF");
+  Object.assign(c.v, { spe: "Commandant d'unité", grade: "LTN", nom: "Autre", prenom: "Zoé", escadron: "AUTRE" });
+  egal(L.signataireAuto(note, d.personnes), "Capitaine Test FICTIF", "celui de l'escadron des tireurs");
+  egal(L.signataireAuto({ lignes: [] }, d.personnes), "", "deux commandants, pas de tireur : on ne devine pas");
+  const n2 = { ...note, date: "2026-01-01", champs: ["famas_b"] };
+  egal(L.pvsNoteTir(n2, d.personnes, d.champs, {})[0].valeurs.SIGNATAIRE, "Capitaine Test FICTIF");
+  egal(L.pvsNoteTir(n2, d.personnes, d.champs, { signataire: "Réglé" })[0].valeurs.SIGNATAIRE, "Réglé", "le réglage passe avant");
+});
+
+await test("Compte moniteur de tir : tout le fichier en lecture, peut enregistrer", async () => {
+  const d = demo(), tri = P => P.map(p => p.id).sort();
+  Object.assign(L.state, await L.clesNeuves("mot-de-passe-habituel", 1000), { role: null, modele: null, compte: null, principalEnv: null });
+  await L.creerAcces(d.meta, d.personnes[0].v.escadron, d.personnes[0].v.peloton, "chef-du-peloton-1");
+  await L.creerCompte(d.meta, "moniteur", "SGT Moniteur", "mot-de-passe-moniteur");
+  L.state.data = d;
+  const fichier = await L.encryptData();
+  const r = await L.decryptFile(fichier, "mot-de-passe-moniteur");
+  egal([r.via, r.role.moniteur, r.role.capitaine, r.role.nom, r.kek, r.compte], ["compte", true, true, "SGT Moniteur", null, undefined]);
+  egal(tri(r.data.personnes), tri(d.personnes), "tous les pelotons");
+  let refuse = false; try { await L.decryptFile(fichier, "mot-de-passe-moniteur", { chef: false }); } catch { refuse = true; }
+  vrai(refuse, "refusé là où seul un administrateur est attendu");
+  // Le moniteur enregistre : tout le monde rouvre, sa note est là
+  const sauve = { ...L.state };
+  Object.assign(L.state, { data: L.normalize(r.data), key: r.key, cleId: r.cleId, kek: null, salt: null, role: r.role, compte: null, principalEnv: r.principal, modele: null });
+  L.state.data.notesTir.push({ id: "n1", date: "2026-06-15", lieu: "Camp", champ: "famas_b", lignes: [] });
+  const parMon = await L.encryptData();
+  const adm = await L.decryptFile(parMon, "mot-de-passe-habituel");
+  egal([adm.via, adm.data.notesTir.map(n => n.id)], ["principal", ["n1"]]);
+  vrai(!(await L.decryptFile(parMon, "chef-du-peloton-1")).data.notesTir, "les chefs ne reçoivent pas les notes de tir");
+  Object.assign(L.state, sauve);
 });
 
 console.log(`\n${ok} réussi(s), ${ko} échoué(s)`);

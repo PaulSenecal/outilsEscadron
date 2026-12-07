@@ -39,7 +39,7 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   state.data.meta.verrouMinutes = 0;
   verif("Démo ouverte", state.data && state.data.meta.demo && !$("#demo-badge").hidden, state.data?.personnes.length);
   verif("Accueil par défaut", !$("#view-accueil").hidden && document.querySelectorAll("#accueil .kpi").length === 4 && $("#page-titre").textContent === "Accueil");
-  const vues = ["accueil", "perso", "todo", "liste", "reo", "nrbc", "cati", "habillement", "permis", "stats"];
+  const vues = ["accueil", "perso", "todo", "liste", "reo", "nrbc", "cati", "habillement", "permis", "stats", "tir"];
   for (const v of vues) { setView(v); await attendre(50); }
   verif("Tous les onglets s'affichent", erreurs.length === 0, erreurs.join(" | "));
 
@@ -93,6 +93,94 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   setView("accueil"); setView("liste"); clic("#ls-go");
   verif("Liste : correction oubliée après avoir quitté la page", ls.lignes[0].etat === "absent");
   resetListe();
+
+  // Notes de tir (v3.33) : lieu ajouté, plusieurs modules, recherche dans les escadrons, liste collée, compteur de 5 en 5, Word, validation
+  setView("tir"); clic("#nt-nouvelle");
+  verif("Tir : nouvelle note", $("#dlg-note").open && $("#nt-date").value && document.querySelectorAll('#nt-champs input[data-id]').length > 5);
+  const mo = state.data.personnes[3], cle = e => new KeyboardEvent("keydown", { key: e, bubbles: true });
+  valeur("#nt-moniteurs", mo.v.nom.slice(0, 4)); $("#nt-moniteurs").dispatchEvent(cle("ArrowDown"));
+  const sug = [...document.querySelectorAll("#nt-moniteurs + .sugg button")];
+  verif("Tir : moniteurs proposés (grade nom)", sug.length > 0 && sug.some(x => x.textContent.startsWith(mo.v.grade + " " + mo.v.nom.toUpperCase())));
+  sug.find(x => x.textContent.startsWith(mo.v.grade + " " + mo.v.nom.toUpperCase())).dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  verif("Tir : moniteur choisi", $("#nt-moniteurs").value === mo.v.grade + " " + mo.v.nom.toUpperCase() + ", " && $("#nt-moniteurs + .sugg").hidden, $("#nt-moniteurs").value);
+  clic("#nt-lieu-btn"); valeur("#nt-lieu-nouveau", "Camp de test"); clic("#nt-lieu-ok");
+  verif("Tir : lieu ajouté et choisi", $("#nt-lieu").value === "Camp de test");
+  document.querySelector('#nt-champs [data-id="famas_b"]').click(); document.querySelector('#nt-champs [data-id="famas_c"]').click();
+  verif("Tir : deux modules cochés", JSON.stringify(nt.note.champs) === '["famas_b","famas_c"]', JSON.stringify(nt.note.champs));
+  const [t1, t2] = state.data.personnes.slice(10, 12); ["famas_b", "famas_c"].forEach(k => { delete t1.v[k]; delete t2.v[k]; });
+  valeur("#nt-esc", t1.v.escadron); valeur("#nt-cherche", t1.v.nom.slice(0, 4));
+  verif("Tir : recherche dans l'escadron", !!document.querySelector('#nt-trouves [data-ajout="' + t1.id + '"]')
+    && [...document.querySelectorAll("#nt-trouves [data-ajout]")].every(x => state.data.personnes.find(p => p.id === x.dataset.ajout).v.escadron === t1.v.escadron));
+  document.querySelector('#nt-trouves [data-ajout="' + t1.id + '"]').click();
+  verif("Tir : ajouté depuis la recherche", nt.note.lignes.length === 1 && nt.note.lignes[0].id === t1.id && $("#nt-cherche").value === "");
+  $("#nt-texte").value = t2.v.grade + " " + t2.v.nom + " " + t2.v.prenom; clic("#nt-go");
+  verif("Tir : liste collée, personne retrouvée", nt.match.length === 1 && nt.match[0].etat === "ok");
+  clic("#nt-oui-tous");
+  const caseN = (i, c) => document.querySelector('#nt-tbl input[data-n="' + i + '"][data-c="' + c + '"]');
+  const ntSaisir = (i, c, v) => { const x = caseN(i, c); x.value = v; x.dispatchEvent(new Event("change", { bubbles: true })); return x; };
+  verif("Tir : tableau préparé par arme, notes à 50 pour chaque module", nt.note.lignes.length === 2 && nt.note.lignes.every(l => l.notes.famas_b === 50 && l.notes.famas_c === 50)
+    && document.querySelectorAll("#nt-tbl .nt-arme").length === 1 && document.querySelectorAll("#nt-tbl tbody tr").length === 2
+    && document.querySelectorAll("#nt-tbl thead th").length === 6 && $("#nt-cible-fld").hidden && !!document.querySelector("#nt-tbl th.nt-nom"));
+  ntSaisir(1, "famas_c", "37");
+  verif("Tir : note tapée, arrondie de 5 en 5, échec sous 40 (case rouge)", nt.note.lignes[1].notes.famas_c === 35 && nt.note.lignes[1].notes.famas_b === 50
+    && caseN(1, "famas_c").value === "35" && caseN(1, "famas_c").closest("td").classList.contains("bad") && caseN(0, "famas_c").closest("td").classList.contains("ok")
+    && $("#nt-tbl .nt-arme h4").textContent.includes("1 reçu"), $("#nt-tbl .nt-arme h4").textContent);
+  ntSaisir(0, "famas_b", "60"); verif("Tir : pas plus de 50", nt.note.lignes[0].notes.famas_b === 50 && caseN(0, "famas_b").value === "50");
+  caseN(0, "famas_b").focus(); caseN(0, "famas_b").dispatchEvent(cle("Enter"));
+  verif("Tir : Entrée passe au tireur suivant (même module)", document.activeElement === caseN(1, "famas_b"));
+  clic('#nt-tbl [data-non="0"][data-c="famas_c"]');
+  verif("Tir : module non tiré (ni reçu ni échec)", nt.note.lignes[0].notes.famas_c === null && !caseN(0, "famas_c")
+    && !!document.querySelector('#nt-tbl [data-tire="0"][data-c="famas_c"]') && document.activeElement?.dataset.tire === "0");
+  clic('#nt-tbl [data-tire="0"][data-c="famas_c"]');
+  verif("Tir : « — » remet la note à 50", nt.note.lignes[0].notes.famas_c === 50 && document.activeElement === caseN(0, "famas_c"));
+  // Mixte : une seconde arme cochée = section vide, on y reprend des tireurs de la note ou on en ajoute « pour » cette arme
+  document.querySelector('#nt-champs [data-id="hk_b"]').click();
+  verif("Tir : nouvelle arme = nouvelle section, personne dedans", document.querySelectorAll("#nt-tbl .nt-arme").length === 2 && nt.note.lignes.every(l => l.notes.hk_b === null)
+    && !$("#nt-cible-fld").hidden && document.querySelectorAll('#nt-tbl [data-entrer][data-a="HK"]').length === 2, [...document.querySelectorAll("#nt-tbl .nt-arme h4")].map(x => x.textContent).join(" | "));
+  clic('#nt-tbl [data-entrer="1"][data-a="HK"]');
+  verif("Tir : tireur de la note repris au HK", nt.note.lignes[1].notes.hk_b === 50 && nt.note.lignes[0].notes.hk_b === null
+    && document.querySelectorAll('#nt-tbl [data-arme="HK"] tbody tr').length === 1 && document.querySelectorAll('#nt-tbl [data-arme="Famas"] tbody tr').length === 2);
+  clic('#nt-tbl [data-sortir="1"][data-a="HK"]');
+  verif("Tir : ✕ de la ligne = n'a pas tiré à cette arme (reste au Famas)", nt.note.lignes.length === 2 && nt.note.lignes[1].notes.hk_b === null && nt.note.lignes[1].notes.famas_b === 50);
+  valeur("#nt-cible", "HK"); valeur("#nt-cherche", t1.v.nom.slice(0, 4));
+  document.querySelector('#nt-trouves [data-ajout="' + t1.id + '"]').click();
+  verif("Tir : « Ajouter pour » HK sur un tireur déjà au Famas", nt.note.lignes.length === 2 && nt.note.lignes[0].notes.hk_b === 50 && nt.note.lignes[0].notes.famas_b === 50
+    && document.querySelectorAll('#nt-tbl [data-arme="HK"] tbody tr').length === 1);
+  valeur("#nt-cherche", t1.v.nom.slice(0, 4));
+  verif("Tir : déjà au HK signalé", !document.querySelector('#nt-trouves [data-ajout="' + t1.id + '"]') && $("#nt-trouves").textContent.includes("Déjà au HK"));
+  valeur("#nt-cherche", ""); valeur("#nt-cible", "");
+  document.querySelector('#nt-champs [data-id="hk_b"]').click();
+  verif("Tir : HK décoché, retour au Famas seul", JSON.stringify(nt.note.champs) === '["famas_b","famas_c"]' && document.querySelectorAll("#nt-tbl .nt-arme").length === 1);
+  const dlAvant = dl.length; clic("#nt-word"); await quand(() => dl.length > dlAvant, 5000);
+  verif("Tir : un PV Word par arme téléchargé", dl.length === dlAvant + 1 && /^PV TIR FAMAS \\d{8}\\.docx$/.test(dl.at(-1) || ""), dl.slice(dlAvant));
+  state.data.meta.noteTirDoc = { mails: "instruction@example.org" };
+  clic("#nt-mail"); await quand(() => $("#dlg-nt-mail").open, 5000);
+  verif("Tir : envoi par mail préparé", $("#nm-a").value === "instruction@example.org" && $("#nm-objet").value.startsWith("PV de tir du ") && $("#nm-objet").value.endsWith("FAMAS")
+    && $("#nm-fichiers").textContent.startsWith("PV TIR FAMAS") && $("#nm-corps").value.includes("module BRAVO (2 tireurs)"), $("#nm-objet").value);
+  $("#dlg-nt-mail").close(); delete state.data.meta.noteTirDoc;
+  clic("#nt-brouillon");
+  verif("Tir : note enregistrée en cours, lieu gardé", !$("#dlg-note").open && state.data.notesTir.length === 1 && !state.data.notesTir[0].valide
+    && state.data.meta.lieuxTir.includes("Camp de test") && !t1.v.famas_b && document.querySelectorAll("#nt-liste tbody tr").length === 1);
+  document.querySelector("#nt-liste [data-note]").click(); $("#form-note").requestSubmit();
+  const jour = state.data.notesTir[0].date;
+  verif("Tir : validée, dates des modules réussis seulement", state.data.notesTir[0].valide && t1.v.famas_b === jour && t1.v.famas_c === jour && t2.v.famas_b === jour && !t2.v.famas_c
+    && t1.v.famas_tir >= jour && state.data.journal.at(-1).quoi.includes("validée"));
+  document.querySelector("#nt-liste [data-note]").click();
+  verif("Tir : note validée en lecture seule", $("#nt-date").disabled && $("#nt-valider").hidden && !document.querySelector("#nt-tbl input, #nt-tbl [data-tire]") && !!document.querySelector("#nt-tbl .nt-c.ok strong") && document.querySelector("#nt-champs input").disabled);
+  $("#dlg-note").close();
+  const cdu = state.data.personnes[5]; Object.assign(cdu.v, { spe: "Commandant d'unité", grade: "CNE" });
+  clic("#nt-doc-reglages"); valeur("#nd-signataire", ""); $("#nd-signataire").dispatchEvent(new Event("focus"));
+  verif("Tir : signataire vide, commandant d'unité proposé", [...document.querySelectorAll("#nd-signataire + .sugg button")].some(x => x.textContent.startsWith("Capitaine " + cdu.v.prenom)));
+  valeur("#nd-signataire", "Capitaine® Prénom FICTIF"); $("#form-note-doc").requestSubmit();
+  verif("Tir : signature du document réglée (chiffrée avec le reste)", state.data.meta.noteTirDoc.signataire === "Capitaine® Prénom FICTIF" && state.data.meta.noteTirDoc.mention === "par intérim.");
+  // Moniteur de tir simulé : lecture seule partout, sauf les notes de tir
+  const roleAvant = state.role, dirtyAvant = state.dirty;
+  state.role = { id: "m", capitaine: true, moniteur: true, nom: "SGT Moniteur" }; appliquerRole();
+  const vis = q => getComputedStyle($(q)).display !== "none";
+  verif("Moniteur : notes de tir permises, reste en lecture seule", vis("#nt-nouvelle") && !vis("#btn-add") && vis("#btn-save") && !vis("#view-tir .dd") && $("#role-badge").textContent.includes("moniteur"));
+  state.dirty = false; markDirty(); verif("Moniteur : une autre modification n'est pas retenue", !state.dirty);
+  clic("#nt-nouvelle"); verif("Moniteur : nouvelle note, il est moniteur", $("#dlg-note").open && $("#nt-moniteurs").value === "SGT Moniteur"); $("#dlg-note").close();
+  state.role = roleAvant; state.dirty = dirtyAvant; appliquerRole();
 
   // Séance
   setView("perso"); clic("#btn-seance");
@@ -579,12 +667,19 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   $("#pw-open").value = "capitaine-du-test"; $("#form-open").requestSubmit(); await quand(() => state.data && $("#lock").hidden, 60000);
   state.data.meta.verrouMinutes = 0;
   verif("Capitaine : tout le fichier, en lecture seule", state.role?.capitaine && state.data.personnes.length === total && $("#role-badge").textContent.includes("CNE Capitaine-Test")
-    && document.body.classList.contains("lecture-seule") && $("#btn-champs").hidden && !visible("#btn-add") && !visible("#btn-save"), $("#role-badge").textContent);
+    && document.body.classList.contains("lecture-seule") && $("#btn-champs").hidden && !visible("#btn-add") && visible("#nt-nouvelle"), $("#role-badge").textContent);
   openPerson(state.data.personnes.at(-1).id);
   verif("Capitaine : fiche en lecture seule", fige("gant") && !visible("#p-valider"));
   $("#dlg-person").close();
   const nAvant = pc.length; await save();
   verif("Capitaine : aucun enregistrement", pc.length === nAvant && !state.dirty);
+  state.dirty = false; markDirty(); verif("Capitaine : une modification hors notes de tir n'est pas retenue", !state.dirty);
+  setView("tir"); clic("#nt-nouvelle");
+  verif("Capitaine : peut créer une note de tir (CDU, adjoints)", $("#dlg-note").open && !$("#nt-saisie").hidden && !$("#nt-valider").hidden);
+  $("#nt-date").value = "2026-11-02"; clic("#nt-lieu-btn"); valeur("#nt-lieu-nouveau", "Camp du capitaine"); clic("#nt-lieu-ok"); document.querySelector('#nt-champs [data-id="famas_b"]').click(); ntAjouter(state.data.personnes[0].id); clic("#nt-brouillon");
+  verif("Capitaine : note enregistrée en cours", state.data.notesTir.some(n => n.date === "2026-11-02") && state.dirty && visible("#btn-save"), $("#toast").textContent);
+  const nAvant2 = pc.length; await save();
+  verif("Capitaine : la note de tir s'enregistre dans le fichier", pc.length === nAvant2 + 1 && !state.dirty);
   await verrouillerSession();
   $("#pw-session").value = "capitaine-du-test"; $("#form-session").requestSubmit(); await quand(() => state.data, 60000);
   verif("Session du capitaine : reprise avec son mot de passe", state.role?.capitaine && state.data.personnes.length === total);
