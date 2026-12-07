@@ -141,6 +141,10 @@ mis à jour sans marquer le fichier comme modifié).
 - Chaque module noté sur NOTE_MAX = 50, compteur de NOTE_PAS = 5 (bornerNote), reçu si note ≥ NOTE_SEUIL = 40 (recuTir), sinon « Échec » ;
   noteDe(l, id) = NOTE_MAX si absent. Validation : noteChangements → seanceChangements par personne avec ses modules réussis (date plus
   récente gardée, « Dernier tir » suit), note figée. Supprimer : en cours = administrateur ou moniteur ; validée = administrateur.
+- v3.34 : la page s'appelle « Procès-verbaux » (#view-tir, data-view="tir" gardé) ; cartes .pv-types : « PV de tir » (#nt-nouvelle),
+  « Note de service » et « PV SC1 / PSC1 » (boutons « Bientôt » désactivés). Dans l'interface, une note de tir s'appelle « PV de tir »
+  (données et identifiants inchangés : notesTir, nt-*). « Note de service » = AUTRE document (annonce / justifie une activité),
+  pas encore d'exemple fourni.
 - Page #view-tir (menu Suivi, page d'accueil du moniteur), fenêtre #dlg-note : cases des modules (#nt-champs, casesChamps), recherche
   dans le personnel (#nt-esc + #nt-cherche, toutLePersonnel, nom / prénom / SAP / matricule, bouton « Ajouter ») ou liste collée
   (rapprocher, « Oui »). Tableau des résultats (ntRenderTbl) : UNE SECTION .nt-arme PAR ARME (armesNote(ids, champs) → [{ arme, ids }],

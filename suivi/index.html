@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Politique de sécurité : aucune requête réseau (sauf Google Fonts), seul le script de ce fichier peut s'exécuter
      (empreinte sha256 : après toute modification du script, lancer « node tests/csp.mjs » pour la mettre à jour). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GI6gSNGWxUdE1RLc0M75rWr7RdZRnIDRHBiDjCZvdlE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AqyBBQvg8n61LS1l/IzlSAwOdl/vlpNMn0CgELJPegA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Suivi du personnel</title>
 <meta name="theme-color" content="#0B1629">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313233F'/%3E%3Cpath d='M32 9l18 7v13c0 12-8 21-18 26-10-5-18-14-18-26V16z' fill='none' stroke='%23C9A227' stroke-width='4'/%3E%3Ccircle cx='32' cy='27' r='6' fill='%23C9A227'/%3E%3Cpath d='M21 44c2-7 6-10 11-10s9 3 11 10' fill='%23C9A227'/%3E%3C/svg%3E">
@@ -130,6 +130,10 @@ a{color:var(--navy)}
 .lecture-seule:not(.chef):not(.notes-tir) :is(#btn-save, #btn-undo){display:none!important}
 .lecture-seule:not(.notes-tir) :is(#nt-nouvelle){display:none!important}
 /* Notes de tir (v3.33) */
+.pv-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 16px}
+.pv-type{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface);border-top:3px solid var(--gold)}
+.pv-type b{font-family:var(--cond);font-size:19px;color:var(--navy)} .pv-type small{color:var(--muted);flex:1}
+.pv-type.bientot{border-top-color:var(--line)} .pv-type.bientot b{color:var(--muted)}
 .nt-arme{border:1px solid var(--line);border-radius:10px;padding:8px 12px 10px;margin:10px 0;background:var(--surface)}
 .nt-arme h4{font-family:var(--cond);font-size:18px;font-weight:700;color:var(--navy);margin:0 0 6px;letter-spacing:.3px}
 .nt-arme h4 small{font-family:var(--body);font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
@@ -628,7 +632,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
       <p class="sb-sec">Suivi</p>
       <button type="button" data-view="todo">À faire<span class="sb-badge" id="nav-todo" hidden title="Personnes avec au moins une date expirée"></span></button>
       <button type="button" data-view="cati">CATI (tirs)</button>
-      <button type="button" data-view="tir">Notes de tir</button>
+      <button type="button" data-view="tir">Procès-verbaux</button>
       <button type="button" data-view="nrbc">NRBC</button>
       <button type="button" data-view="habillement">Habillement</button>
       <button type="button" data-view="permis">Permis</button>
@@ -818,13 +822,21 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
       <div id="todo" class="reo-wrap"></div>
     </section>
 
-    <!-- ============ Notes de tir (v3.33) ============ -->
+    <!-- ============ Procès-verbaux (v3.34 ; PV de tir v3.33) ============ -->
     <section id="view-tir" hidden>
+      <div class="pv-types no-print">
+        <div class="pv-type"><b>PV de tir</b><small>Résultats d'une séance de tir : notes par module, PV Word par arme, dates mises à jour dans les fiches.</small>
+          <button type="button" class="btn btn-gold" id="nt-nouvelle">Nouveau PV de tir…</button></div>
+        <div class="pv-type bientot"><b>Note de service</b><small>Document qui annonce et justifie une activité (tir, formation…).</small>
+          <button type="button" class="btn" disabled>Bientôt</button></div>
+        <div class="pv-type bientot"><b>PV SC1 / PSC1</b><small>Résultats d'une formation au secourisme.</small>
+          <button type="button" class="btn" disabled>Bientôt</button></div>
+      </div>
+      <p class="subhead" style="margin-bottom:8px">PV de tir</p>
       <div class="toolbar no-print">
         <label class="fld"><span>Rechercher</span><input type="search" id="nt-q" placeholder="Lieu, module, moniteur, tireur…" autocomplete="off"></label>
-        <label class="fld"><span>État</span><select id="nt-etat"><option value="">Toutes</option><option value="brouillon">En cours</option><option value="valide">Validées</option></select></label>
+        <label class="fld"><span>État</span><select id="nt-etat"><option value="">Tous</option><option value="brouillon">En cours</option><option value="valide">Validés</option></select></label>
         <div class="spacer"></div>
-        <button type="button" class="btn btn-gold" id="nt-nouvelle">Nouvelle note de tir…</button>
         <div class="dd">
           <button type="button" class="btn dd-btn" aria-haspopup="menu" aria-expanded="false">Actions ▾</button>
           <div class="dd-menu" role="menu" hidden>
@@ -832,7 +844,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
           </div>
         </div>
       </div>
-      <p class="hint">Chaque module est noté sur 50 : reçu à partir de 40, sinon échec. Un tireur qui n'a pas fait un module : ✕ dans sa case (« Non tiré »). En validant une note, la date des modules réussis est mise à jour dans les fiches. « Télécharger les PV (Word) » prépare un PV par arme, avec une annexe par module.</p>
+      <p class="hint">Chaque module est noté sur 50 : reçu à partir de 40, sinon échec. Le tableau est rangé par arme : un tireur n'apparaît que dans les armes qu'il a tirées (« — » = module non tiré). En validant un PV, la date des modules réussis est mise à jour dans les fiches. « Télécharger les PV (Word) » prépare un PV par arme, avec une annexe par module.</p>
       <div id="nt-liste" class="reo-wrap"></div>
     </section>
 
@@ -964,10 +976,10 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
   </form>
 </dialog>
 
-<!-- ============ Note de tir (v3.33) ============ -->
+<!-- ============ PV de tir (v3.33) ============ -->
 <dialog id="dlg-note" class="wide">
   <form id="form-note" autocomplete="off">
-    <div class="dlg-head"><h2 id="nt-titre">Note de tir</h2><p id="nt-sous-titre"></p></div>
+    <div class="dlg-head"><h2 id="nt-titre">PV de tir</h2><p id="nt-sous-titre"></p></div>
     <div class="dlg-body">
       <div class="fgrid">
         <label class="fld"><span>Date du tir</span><input type="date" id="nt-date" required></label>
@@ -1005,7 +1017,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
       <button type="button" class="btn" id="nt-word" title="Un PV par arme (une annexe par module), au format Word">Télécharger les PV (Word)</button>
       <button type="button" class="btn" id="nt-mail" title="Envoyer les PV par mail">Envoyer par mail…</button>
       <button type="button" class="btn" id="nt-brouillon">Enregistrer (en cours)</button>
-      <button type="submit" class="btn btn-gold" id="nt-valider">Valider la note</button>
+      <button type="submit" class="btn btn-gold" id="nt-valider">Valider le PV</button>
     </div>
   </form>
 </dialog>
@@ -1030,7 +1042,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
 </dialog>
 <dialog id="dlg-note-doc">
   <form id="form-note-doc" autocomplete="off">
-    <div class="dlg-head"><h2>Document Word des notes de tir</h2><p>Signature et pied de page du compte rendu. Le champ « Signataire » propose le commandant d'unité (fiches dont l'emploi CARTEC est « Commandant d'unité ») : choisissez-le ou tapez un autre nom, puis ajoutez « ® » si besoin. Ces informations sont chiffrées dans le fichier, comme le reste : elles ne sont jamais publiées avec l'outil.</p></div>
+    <div class="dlg-head"><h2>Document Word des PV de tir</h2><p>Signature et pied de page du compte rendu. Le champ « Signataire » propose le commandant d'unité (fiches dont l'emploi CARTEC est « Commandant d'unité ») : choisissez-le ou tapez un autre nom, puis ajoutez « ® » si besoin. Ces informations sont chiffrées dans le fichier, comme le reste : elles ne sont jamais publiées avec l'outil.</p></div>
     <div class="dlg-body">
       <div class="fgrid">
         <div class="fld"><span>Signataire : commandant d'unité <small>(après « Le »)</small></span><div class="sugg-wrap"><input type="text" id="nd-signataire" placeholder="Tapez un nom, ex. Capitaine® Prénom NOM" autocomplete="off" aria-label="Signataire" aria-autocomplete="list"></div></div>
@@ -2356,10 +2368,13 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const FORMAT = "suivi-personnel";
 const ITER = 600000;          // PBKDF2 (OWASP 2023). Un fichier plus ancien est relu avec ses itérations et mis à niveau au prochain enregistrement
 const SCHEMA = 9;
-const VERSION = "3.33";
+const VERSION = "3.34";
 /* Historique affiché par le bouton « Nouveautés » : à chaque évolution, incrémenter VERSION
    et ajouter une entrée EN TÊTE de cette liste. */
 const NOUVEAUTES = [
+  { v: "3.34", date: "07/12/2026", items: [
+    "La page « Notes de tir » devient « Procès-verbaux » : on y choisit le document à préparer. « Nouveau PV de tir… » ouvre l'écran de saisie des résultats (inchangé) ; la note de service et le PV SC1 / PSC1 arrivent bientôt.",
+    "Les notes de tir s'appellent désormais « PV de tir » partout dans l'outil (titres, boutons, journal)."] },
   { v: "3.33", date: "06/12/2026", items: [
     "Nouvelle page « Notes de tir » (menu Suivi) : date, lieu (liste avec « + Lieu » pour en ajouter un), moniteurs, et les modules tirés à cocher (plusieurs possibles : Bravo et Charlie, Famas et HK…).",
     "Tireurs : recherchez-les dans le personnel des escadrons (nom, prénom ou SAP, filtre par escadron) et cliquez sur « Ajouter », ou collez une liste de noms et confirmez. Le tableau se prépare tout seul (SAP, grade, nom, prénom, unité) : il ne reste qu'à régler les notes, qui partent de 50 et se règlent de 5 en 5.",
@@ -4239,7 +4254,7 @@ function fusionner(A, B, C) {
     const a = nt(A, id), b = nt(B, id), c = nt(C, id);
     if (memeVal(b, c) || memeVal(b, a)) return c;
     if (memeVal(c, a)) { repris++; return b; }
-    if (c && b) conflits.push({ desc: `Note de tir du ${c.date ? fmtIso(c.date) : "?"}`, mien: "Votre version", autre: "Sa version", choisirAutre: d => { d.notesTir = d.notesTir.map(n => n.id === id ? cloner(b) : n); } });
+    if (c && b) conflits.push({ desc: `PV de tir du ${c.date ? fmtIso(c.date) : "?"}`, mien: "Votre version", autre: "Sa version", choisirAutre: d => { d.notesTir = d.notesTir.map(n => n.id === id ? cloner(b) : n); } });
     return c || b;
   }).filter(Boolean).map(cloner);
   // Lieux de tir : ajouts des deux côtés gardés, retraits aussi
@@ -4863,7 +4878,7 @@ $("#form-open").addEventListener("submit", async e => {
     $("#pw-open").value = ""; err.textContent = ""; pending = null; showPicked();
     showApp();
     if (r.via === "secours") ouvrirMdp(true);
-    if (r.role) toast(r.role.moniteur ? `${r.role.nom} : moniteur de tir, tout le fichier en lecture seule sauf les notes de tir.` : r.role.capitaine ? `${r.role.nom} : tout le fichier, en lecture seule sauf les notes de tir.` : `Accès chef de peloton : ${r.role.peloton} (${r.role.escadron}), en lecture seule sauf les jours d'activité.`);
+    if (r.role) toast(r.role.moniteur ? `${r.role.nom} : moniteur de tir, tout le fichier en lecture seule sauf les PV de tir.` : r.role.capitaine ? `${r.role.nom} : tout le fichier, en lecture seule sauf les PV de tir.` : `Accès chef de peloton : ${r.role.peloton} (${r.role.escadron}), en lecture seule sauf les jours d'activité.`);
     else if (r.compte) toast(`Bonjour ${r.compte.nom} : accès administrateur.`);
   } catch (x) { err.textContent = x.message; }
 });
@@ -4913,7 +4928,7 @@ function appliquerRole() {
   document.body.classList.toggle("chef", estChef());   // v3.32 : le chef de peloton saisit les jours d'activité de son peloton
   document.body.classList.toggle("notes-tir", noteTir());   // v3.33 : moniteur et lecture complète saisissent des notes de tir
   ["#btn-import", "#btn-cartec", "#btn-uir", "#btn-champs", '.sb-bas [data-clic="#btn-mdp"]', "#reo-reglages", "#view-tir .dd"].forEach(q => document.querySelectorAll(q).forEach(e => { e.hidden = !!r; }));
-  $("#role-badge").hidden = !r; $("#role-badge").textContent = !r ? "" : r.moniteur ? `${r.nom || "Moniteur"} · moniteur de tir · lecture seule (sauf notes de tir)` : r.capitaine ? `${r.nom || "Lecture complète"} · tout le fichier · lecture seule (sauf notes de tir)`
+  $("#role-badge").hidden = !r; $("#role-badge").textContent = !r ? "" : r.moniteur ? `${r.nom || "Moniteur"} · moniteur de tir · lecture seule (sauf PV de tir)` : r.capitaine ? `${r.nom || "Lecture complète"} · tout le fichier · lecture seule (sauf PV de tir)`
     : `Chef de peloton · ${r.peloton} · ${r.escadron}${r.nom ? " · " + r.nom : ""} · lecture seule (sauf jours)`;
 }
 function lectureSeule() {
@@ -5234,8 +5249,8 @@ function renderAcces() {
     section("Administrateurs · modifient tout", [...C.filter(c => c.type === "admin").map(ligneCompte),
       ...(commun ? [`<div class="acces-row"><strong>Mot de passe commun</strong><span class="etat">${state.kek ? "vous · " : ""}ancien mot de passe partagé, sans nom dans le journal</span>${
         state.compte ? `<button type="button" class="btn btn-danger" data-retirer="commun">Supprimer</button>` : ""}</div>`] : [])], "Aucun compte administrateur nommé.")
-    + section("Lecture complète · capitaine, adjoints · saisissent aussi les notes de tir", C.filter(c => c.type === "lecteur").map(ligneCompte), "Aucun compte.")
-    + section("Moniteurs de tir · tout en lecture, saisissent les notes de tir", C.filter(c => c.type === "moniteur").map(ligneCompte), "Aucun compte.")
+    + section("Lecture complète · capitaine, adjoints · saisissent aussi les PV de tir", C.filter(c => c.type === "lecteur").map(ligneCompte), "Aucun compte.")
+    + section("Moniteurs de tir · tout en lecture, saisissent les PV de tir", C.filter(c => c.type === "moniteur").map(ligneCompte), "Aucun compte.")
     + section("Chefs de peloton · leur peloton seulement", accesChoix.map(([e, pel]) => {
       const a = A.find(x => memeRattachement({ escadron: e, peloton: pel }, x)), n = P.filter(p => memeRattachement(p.v, { escadron: e, peloton: pel })).length;
       return `<div class="acces-row"><strong>${esc(e)} · ${esc(pel)}${a?.nom ? ` · ${esc(a.nom)}` : ""}</strong><span class="etat">${n} fiche${n > 1 ? "s" : ""} · ${a ? `accès ${definiPar(a)}` : "pas d'accès"}</span>${
@@ -6252,11 +6267,11 @@ function renderNotesTir() {
     .filter(n => !etat || (etat === "valide") === !!n.valide)
     .filter(n => !q || norm([n.lieu, libModules(n.champs), n.moniteurs, ...n.lignes.map(l => byId.get(l.id) ? nomPersonne(byId.get(l.id).v) : l.nom)].join(" ")).includes(q));
   const recus = n => n.lignes.filter(l => recuTous(l, n.champs)).length;
-  $("#nt-liste").innerHTML = !state.data.notesTir.length ? `<p class="hint">Aucune note de tir pour l'instant.${peutNoter() ? " Cliquez sur « Nouvelle note de tir… »." : ""}</p>`
-    : !N.length ? `<p class="hint">Aucune note ne correspond à la recherche.</p>`
+  $("#nt-liste").innerHTML = !state.data.notesTir.length ? `<p class="hint">Aucun PV de tir pour l'instant.${peutNoter() ? " Cliquez sur « Nouveau PV de tir… »." : ""}</p>`
+    : !N.length ? `<p class="hint">Aucun PV ne correspond à la recherche.</p>`
     : `<table class="ls-tbl"><thead><tr><th>Date</th><th>Lieu</th><th>Modules</th><th>Moniteur(s)</th><th>Tireurs</th><th title="Reçus à tous les modules qu'ils ont tirés">Reçus</th><th>État</th></tr></thead><tbody>${
       N.map(n => `<tr data-note="${esc(n.id)}" tabindex="0"><td>${n.date ? fmtIso(n.date) : "—"}</td><td>${esc(n.lieu || "—")}</td><td>${esc(libModules(n.champs))}</td><td>${esc(n.moniteurs || "—")}</td>
-          <td>${n.lignes.length}</td><td>${recus(n)}</td><td>${n.valide ? `<span class="badge b-ok" title="Validée le ${esc(fmtStamp(n.valide.t))}${n.valide.qui ? " par " + esc(n.valide.qui) : ""}">Validée</span>` : `<span class="badge b-warn">En cours</span>`}</td></tr>`).join("")}</tbody></table>`;
+          <td>${n.lignes.length}</td><td>${recus(n)}</td><td>${n.valide ? `<span class="badge b-ok" title="Validé le ${esc(fmtStamp(n.valide.t))}${n.valide.qui ? " par " + esc(n.valide.qui) : ""}">Validé</span>` : `<span class="badge b-warn">En cours</span>`}</td></tr>`).join("")}</tbody></table>`;
 }
 $("#nt-q").addEventListener("input", renderNotesTir);
 $("#nt-etat").addEventListener("change", renderNotesTir);
@@ -6264,8 +6279,8 @@ const ntLecture = () => !peutNoter() || !!nt.note?.valide;
 function ouvrirNote(n) {
   nt.note = cloner(n); nt.match = [];
   const lecture = ntLecture(), M = state.data.meta;
-  $("#nt-titre").textContent = n.valide ? "Note de tir validée" : state.data.notesTir.some(x => x.id === n.id) ? "Note de tir" : "Nouvelle note de tir";
-  $("#nt-sous-titre").textContent = n.valide ? `Validée le ${fmtStamp(n.valide.t)}${n.valide.qui ? " par " + n.valide.qui : ""} : les dates des modules réussis ont été mises à jour dans les fiches.`
+  $("#nt-titre").textContent = n.valide ? "PV de tir validé" : state.data.notesTir.some(x => x.id === n.id) ? "PV de tir" : "Nouveau PV de tir";
+  $("#nt-sous-titre").textContent = n.valide ? `Validé le ${fmtStamp(n.valide.t)}${n.valide.qui ? " par " + n.valide.qui : ""} : les dates des modules réussis ont été mises à jour dans les fiches.`
     : `Chaque module est noté sur ${NOTE_MAX} : reçu à partir de ${NOTE_SEUIL}, sinon échec. En validant, la date des modules réussis est mise à jour dans les fiches.`;
   $("#nt-date").value = n.date || "";
   const lieux = [...new Set([...(M.lieuxTir || []), ...(n.lieu ? [n.lieu] : [])])].sort((a, b) => a.localeCompare(b, "fr"));
@@ -6438,8 +6453,8 @@ function ntRenderTbl() {
     A.forEach(({ arme, ids }) => {
       const R = L.filter(x => ntDansArme(x.l, ids)), autres = L.filter(x => !ntDansArme(x.l, ids));
       h += `<section class="nt-arme" data-arme="${esc(arme)}"><h4>${esc(libArme(arme).toUpperCase())} <small>· ${R.length ? compte(R, ids) : "personne pour l'instant"}</small></h4>`
-        + (R.length ? tableau(R, ids, arme) : `<p class="hint">Personne n'a tiré au ${esc(libArme(arme))} : ${lecture ? "" : "ajoutez des tireurs ci-dessus (« Ajouter pour ») ou reprenez ceux de la note ci-dessous."}</p>`)
-        + (lecture || !autres.length ? "" : `<details class="nt-ajouts" data-a="${esc(arme)}" ${nt.ouverts?.has(arme) || !R.length ? "open" : ""}><summary>Ajouter des tireurs de la note au ${esc(libArme(arme))} (${autres.length})</summary><div>${
+        + (R.length ? tableau(R, ids, arme) : `<p class="hint">Personne n'a tiré au ${esc(libArme(arme))} : ${lecture ? "" : "ajoutez des tireurs ci-dessus (« Ajouter pour ») ou reprenez ceux du PV ci-dessous."}</p>`)
+        + (lecture || !autres.length ? "" : `<details class="nt-ajouts" data-a="${esc(arme)}" ${nt.ouverts?.has(arme) || !R.length ? "open" : ""}><summary>Ajouter des tireurs du PV au ${esc(libArme(arme))} (${autres.length})</summary><div>${
           `<button type="button" class="btn btn-gold" data-entrer-tous="${esc(arme)}">Tous (${autres.length})</button>`}${
           autres.map(x => `<button type="button" class="btn" data-entrer="${x.i}" data-a="${esc(arme)}">+ ${x.p ? esc(nomMoniteur(x.p.v)) : esc(x.l.nom)}</button>`).join("")}</div></details>`)
         + `</section>`;
@@ -6550,9 +6565,9 @@ function ntEnregistrer(valider) {
   const echecs = n.lignes.reduce((t, l) => t + echecsDe(l, n.champs), 0);
   const rien = n.lignes.filter(l => !modulesTires(l, n.champs).length);
   if (valider && rien.length) return toast(`${rien.map(l => l.nom).join(", ")} : aucun module tiré. Remettez une note ou retirez-le du tableau.`);
-  if (valider && !confirm(`Valider la note de tir du ${fmtIso(n.date)} (${libModules(n.champs)}) ?\n\n${n.lignes.length} tireur(s), ${echecs} module(s) en échec. La date des modules réussis sera mise à jour dans les fiches. La note ne pourra plus être modifiée.`)) return;
-  const libelle = `Note de tir du ${fmtIso(n.date)} (${libModules(n.champs)}, ${n.lieu})`;
-  modif(valider ? `${libelle} validée` : `${libelle} enregistrée`,
+  if (valider && !confirm(`Valider le PV de tir du ${fmtIso(n.date)} (${libModules(n.champs)}) ?\n\n${n.lignes.length} tireur(s), ${echecs} module(s) en échec. La date des modules réussis sera mise à jour dans les fiches. Le PV ne pourra plus être modifiée.`)) return;
+  const libelle = `PV de tir du ${fmtIso(n.date)} (${libModules(n.champs)}, ${n.lieu})`;
+  modif(valider ? `${libelle} validé` : `${libelle} enregistré`,
     n.lignes.map(l => `${l.nom} : ${n.champs.map(id => !aTire(l, id) ? "non tiré" : `${noteDe(l, id)}/${NOTE_MAX}${recuTir(noteDe(l, id)) ? "" : " (échec)"}`).join(", ")}`), [...new Set(n.lignes.map(l => l.id))]);
   const M = state.data.meta;
   if (n.lieu && !M.lieuxTir.some(l => norm(l) === norm(n.lieu))) M.lieuxTir = [...M.lieuxTir, n.lieu].sort((a, b) => a.localeCompare(b, "fr"));
@@ -6563,15 +6578,15 @@ function ntEnregistrer(valider) {
   $("#dlg-note").close();
   markDirty(true); render(); renderNotesTir();
   const fiches = new Set(maj.filter(c => !c.auto).map(c => c.p.id)).size;
-  toast(valider ? `Note validée : ${fiches} fiche(s) mise(s) à jour. Pensez à enregistrer le fichier.` : "Note enregistrée (en cours). Pensez à enregistrer le fichier.");
+  toast(valider ? `PV validé : ${fiches} fiche(s) mise(s) à jour. Pensez à enregistrer le fichier.` : "PV enregistré (en cours). Pensez à enregistrer le fichier.");
 }
 $("#nt-brouillon").addEventListener("click", () => ntEnregistrer(false));
 $("#form-note").addEventListener("submit", e => { e.preventDefault(); ntEnregistrer(true); });
 $("#nt-suppr").addEventListener("click", () => {
   const n = nt.note; if (!n) return;
   if (n.valide ? reserveAdmin() : !peutNoter() && lectureSeule()) return;
-  if (!confirm(`Supprimer cette note de tir ?${n.valide ? " Les dates déjà mises à jour dans les fiches restent." : ""}`)) return;
-  modif(`Note de tir du ${n.date ? fmtIso(n.date) : "?"} supprimée`, [], n.lignes.map(l => l.id));
+  if (!confirm(`Supprimer ce PV de tir ?${n.valide ? " Les dates déjà mises à jour dans les fiches restent." : ""}`)) return;
+  modif(`PV de tir du ${n.date ? fmtIso(n.date) : "?"} supprimé`, [], n.lignes.map(l => l.id));
   state.data.notesTir = state.data.notesTir.filter(x => x.id !== n.id);
   $("#dlg-note").close();
   markDirty(true); render(); renderNotesTir();
@@ -6645,7 +6660,7 @@ $("#form-note-doc").addEventListener("submit", e => {
   const R = { signataire: v("#nd-signataire"), mention: v("#nd-mention"), suiviPar: v("#nd-suivi"), suiviMail: v("#nd-mail"),
     mails: $("#nd-envoi").value.split(/[;,\s]+/).filter(x => x.includes("@")).join("; ") };
   if (JSON.stringify(R) !== JSON.stringify(state.data.meta.noteTirDoc || {})) {
-    modif("Signature du document des notes de tir modifiée");
+    modif("Signature du document des PV de tir modifiée");
     state.data.meta.noteTirDoc = R; markDirty();
   }
   $("#dlg-note-doc").close();

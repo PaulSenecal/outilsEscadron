@@ -96,7 +96,9 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
 
   // Notes de tir (v3.33) : lieu ajouté, plusieurs modules, recherche dans les escadrons, liste collée, compteur de 5 en 5, Word, validation
   setView("tir"); clic("#nt-nouvelle");
-  verif("Tir : nouvelle note", $("#dlg-note").open && $("#nt-date").value && document.querySelectorAll('#nt-champs input[data-id]').length > 5);
+  verif("Procès-verbaux : page et types de PV (note de service, SC1 / PSC1 à venir)", $("#page-titre").textContent === "Procès-verbaux"
+    && document.querySelectorAll("#view-tir .pv-type").length === 3 && document.querySelectorAll("#view-tir .pv-type.bientot button[disabled]").length === 2, $("#page-titre").textContent);
+  verif("Tir : nouveau PV de tir", $("#nt-titre").textContent === "Nouveau PV de tir" && $("#dlg-note").open && $("#nt-date").value && document.querySelectorAll('#nt-champs input[data-id]').length > 5);
   const mo = state.data.personnes[3], cle = e => new KeyboardEvent("keydown", { key: e, bubbles: true });
   valeur("#nt-moniteurs", mo.v.nom.slice(0, 4)); $("#nt-moniteurs").dispatchEvent(cle("ArrowDown"));
   const sug = [...document.querySelectorAll("#nt-moniteurs + .sugg button")];
@@ -164,7 +166,7 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   document.querySelector("#nt-liste [data-note]").click(); $("#form-note").requestSubmit();
   const jour = state.data.notesTir[0].date;
   verif("Tir : validée, dates des modules réussis seulement", state.data.notesTir[0].valide && t1.v.famas_b === jour && t1.v.famas_c === jour && t2.v.famas_b === jour && !t2.v.famas_c
-    && t1.v.famas_tir >= jour && state.data.journal.at(-1).quoi.includes("validée"));
+    && t1.v.famas_tir >= jour && state.data.journal.at(-1).quoi.includes("validé"));
   document.querySelector("#nt-liste [data-note]").click();
   verif("Tir : note validée en lecture seule", $("#nt-date").disabled && $("#nt-valider").hidden && !document.querySelector("#nt-tbl input, #nt-tbl [data-tire]") && !!document.querySelector("#nt-tbl .nt-c.ok strong") && document.querySelector("#nt-champs input").disabled);
   $("#dlg-note").close();
