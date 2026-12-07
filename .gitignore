@@ -6,6 +6,12 @@ nePasMettreSurLeRepo/
 # Fichiers chiffrés du suivi du personnel (nom par défaut : suivi-<unité>.json) et tout .json dans suivi/
 suivi-*.json
 suivi/**/*.json
+# Documents Word (PV de tir réels, modèles : contiennent des noms) et fichiers de verrou de Word (~$…)
+*.docx
+*.doc
+~$*
+# Logo de l'unité : reste en local
+assets/logo_5ESC_1RCH.png
 # Sauvegardes des JO (contiennent les noms)
 jo-5esc-*.json
 
