@@ -14,7 +14,7 @@ réels de test sont hors du dépôt (`~/Programmation/nePasMettreSurLeRepo/`).
 - Rien n'est stocké côté navigateur (pas de localStorage, sessionStorage ni IndexedDB).
 - Les données vivent uniquement dans un fichier `.json` chiffré que l'utilisateur
   ouvre et enregistre lui-même (stocké ensuite sur Google Drive par l'utilisateur).
-- Aucune requête réseau sortante (seulement Google Fonts pour la typo).
+- Aucune requête réseau sortante (v3.36 : polices Barlow intégrées en base64, sous-ensemble latin, plus de Google Fonts).
 - Interface en français.
 
 ## Fichier actuel : suivi/index.html
@@ -52,7 +52,7 @@ mis à jour sans marquer le fichier comme modifié).
   habituel, puis fusion ; ses clés sont adoptées sauf si j'ai moi-même changé de clé (state.mdpChange).
 - Solidité : forceMotDePasse (estimation en bits, mots courants / suites / années pénalisés), jauge sous les
   champs « nouveau mot de passe » ; confirmation demandée si score < 2 (faible).
-- Content-Security-Policy (balise meta) : default-src 'none', connect-src 'none', script autorisé par son
+- Content-Security-Policy (balise meta) : default-src 'none', connect-src 'none', font-src data: (aucune origine extérieure), script autorisé par son
   empreinte sha256. APRÈS TOUTE MODIFICATION DU SCRIPT : `node tests/csp.mjs` (sinon page blanche ;
   tests/run.mjs le vérifie). Pas de gestionnaire d'événement inline (onclick=…) : bloqué par la CSP.
 - AES-GCM 256, IV aléatoire de 12 octets à chaque enregistrement
