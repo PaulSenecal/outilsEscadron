@@ -11,6 +11,8 @@ aucune donnée transmise : tout s'exécute dans le navigateur.
 | `suivi/` | Suivi du personnel | Dates (tirs, secourisme, NRBC, permis), échéances, REO — données dans un fichier chiffré, jamais dans le dépôt |
 | `quizzer/` | Quizzer | Quiz en ligne (correction, score) et éditeur des questionnaires de formation |
 | `ccpg/` | Console de piste | Notes CCPG, VMA, VO₂ max, allures d'entraînement |
+| `seance-ccpg/` | Séance CCPG | Chronomètre de groupe sur la piste : tours, pompes, notes calculées, récapitulatif à envoyer |
+| `edt/` | Emploi du temps | Planification des emplois du temps de formation (sauvegarde dans le navigateur) |
 | `jo/` | JO du 5ESC | Exemple : équipes, tirages au sort, résultats par épreuve, classement, écran d'affichage ; saisie à plusieurs (Firebase) |
 
 > Ce dépôt est public : tout ce qui y est poussé est lisible par n'importe qui, et le reste
@@ -40,6 +42,8 @@ aucune donnée transmise : tout s'exécute dans le navigateur.
 │   ├── banque.js       Chargement des questions : base partagée, sinon data/quiz.json
 │   └── data/quiz.json  Jeu de questions de secours, exporté depuis l'éditeur
 ├── ccpg/index.html
+├── seance-ccpg/index.html
+├── edt/index.html
 └── jo/
     ├── index.html      Table centrale : équipes, composition, résultats, bonus, classement, réglages
     ├── juge.html       Saisie depuis un téléphone, après validation par la table centrale
@@ -151,4 +155,14 @@ Préfixer par l'application concernée, ça suffit à s'y retrouver :
 node suivi/tests/csp.mjs     # empreinte du script (sinon page blanche en ligne)
 node suivi/tests/run.mjs     # logique
 node suivi/tests/ui.mjs      # interface (Chrome, ~75 s)
+```
+
+Après une modification de l'interface, refaire les captures et les PDF des guides d'aide
+(données fictives uniquement) : `node suivi/aide/captures.mjs`. Installer `pngquant` avant
+(`brew install pngquant`) : les images sont alors trois fois plus légères, PDF compris.
+
+## JO : tests
+
+```bash
+node jo/tests/calcul.mjs     # barème, pénalités, classements, tirages
 ```

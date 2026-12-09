@@ -62,6 +62,9 @@ mis à jour sans marquer le fichier comme modifié).
   tests doivent donc renvoyer par getFile ce qui a été écrit.
 - Copie de sauvegarde : bouton #btn-sauvegarde, seulement dans « Champs et réglages » (volontairement pas en
   accès direct) ; fichier daté chiffré avec state.key, le fichier ouvert (state.handle) ne change pas.
+  v3.35 : la fenêtre s'ouvre dans le dossier du fichier (startIn: state.handle) pour viser le dossier Drive « Sauvegardes » (où
+  les chefs ne peuvent pas écrire) ; meta.derniereSauvegarde (AAAA-MM-JJ, markDirty) ; rappelSauvegarde() en tête de l'accueil
+  pour l'administrateur (pas de state.role, pas la démo) si absente ou plus de SAUVEGARDE_JOURS = 30 jours (bouton data-clic).
 - Échapper (esc) toute valeur du fichier insérée dans du HTML, ids compris ; CSS.escape dans les sélecteurs.
 - Œil sur chaque input[type=password] (enveloppé dans span.pw-wrap au chargement, bouton .pw-oeil, etatOeil) ;
   masquerMdp à chaque fermeture de <dialog> (écoute « close » en capture), dans showApp et viderAffichage.
@@ -496,6 +499,7 @@ Polices Barlow / Barlow Condensed. Couleurs de statut : vert, ambre, rouge, gris
   complète), chef.html (chefs de peloton) ; style commun aide.css (écran + impression A4, une étape par page) ; pdf/guide-*.pdf.
 - Liens « Aide » dans l'outil : écran d'ouverture et bas du menu (target=_blank : le fichier reste ouvert).
 - Captures : `node suivi/aide/captures.mjs [nom…]` (depuis la racine ; sans nom : toutes + les 3 PDF ; --pdf : PDF seuls).
+  Chaque capture passe par pngquant s'il est installé (--quality=80-95 : 3 fois plus léger, rendu identique) ; sinon message, PNG brut.
   Chrome piloté par son protocole de débogage (comme tests/ui.mjs), écran 1440 × 900, DÉMO SEULEMENT (images publiques : jamais
   de capture d'un vrai fichier). Liste dans captures-liste.mjs : avant (code dans la page), encadres [sélecteur, numéro,
   { cote: gauche | droite | dessus | dessous | dedans, marge }], zone (recadrage), apres. Les encadrés rouges numérotés sont

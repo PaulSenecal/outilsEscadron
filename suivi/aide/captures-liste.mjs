@@ -105,6 +105,9 @@ export const CAPTURES = [
       P[0].v.tel = "612345678"; P[1].v.mail = "prenom.nom.example.org"; delete P[2].v.peloton;
       P.push({ id: "aide-doublon", v: { ...P[3].v } }); setView("qualite");`,
     encadres: [["#qu-resume", 1], ["#qualite table", 2, { marge: 2 }], ["#qu-tels", 3]], apres: neuf },
+  // Rappel de sauvegarde : la démo ne l'affiche pas (meta.demo), retiré le temps de la capture
+  { nom: "sauvegarde", avant: `${demo} delete state.data.meta.demo; state.data.meta.derniereSauvegarde = (() => { const d = new Date(); d.setDate(d.getDate() - 41); return d.toISOString().slice(0, 10); })(); setView("accueil");`,
+    encadres: [["#rappel-sauv p", 1, { cote: "dessous" }], ["#rappel-sauv .btn", 2, { cote: "dessous" }]], apres: neuf },
 
   { nom: "jours", avant: `${demo} joSel.clear(); setView("jours");`,
     encadres: [["#jo-annee", 1, { cote: "dessus" }], ["#jo-saisir", 2, { cote: "droite" }], ["#jo-resume .legende", 3, { cote: "dedans" }], ["#jours .jo-row[data-id] .jo-frise", 4, { cote: "dessous" }]] },

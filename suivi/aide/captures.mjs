@@ -2,10 +2,11 @@
 // Lancement depuis la racine du dépôt : node suivi/aide/captures.mjs [nom…]   (sans nom : toutes les captures)
 // Les encadrés rouges numérotés sont dessinés dans la page avant la capture : ils font partie de l'image.
 // Les PDF des guides sont refaits à la fin (node suivi/aide/captures.mjs --pdf : seulement les PDF).
+// Images allégées par pngquant (brew install pngquant) si présent : 3 fois plus légères, PDF compris, rendu identique.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CAPTURES } from "./captures-liste.mjs";
 
@@ -100,6 +101,10 @@ async function preparer() {
 const dossierImg = path.join(ici, "img");
 fs.mkdirSync(dossierImg, { recursive: true });
 const erreurs = [];
+const pngquant = spawnSync("pngquant", ["--version"]).status === 0;
+if (!pngquant) console.log("pngquant absent : images non allégées (brew install pngquant).");
+// Palette 256 couleurs ; si la qualité minimale n'est pas atteinte (code 99), l'image reste telle quelle.
+const alleger = f => { if (pngquant) spawnSync("pngquant", ["--quality=80-95", "--speed=1", "--skip-if-larger", "--force", "--ext=.png", f]); };
 try {
   if (!pdfSeul) {
     await preparer();
@@ -115,6 +120,7 @@ try {
         return { x: Math.max(0, r.left - m), y: Math.max(0, r.top - m), width: Math.min(innerWidth, r.width + 2 * m), height: Math.min(innerHeight, r.height + 2 * m), scale: 1 }; })()`) : null;
       const { data } = await cdp("Page.captureScreenshot", { format: "png", ...(clip ? { clip } : {}) });
       fs.writeFileSync(path.join(dossierImg, c.nom + ".png"), Buffer.from(data, "base64"));
+      alleger(path.join(dossierImg, c.nom + ".png"));
       console.log("  ✓ " + c.nom);
       if (c.apres) await evaluer(`(async () => { ${c.apres} })()`);
       } catch (e) { erreurs.push(c.nom); console.log(`  ✗ ${c.nom} : ${e.message.split("\n")[0]}`); }

@@ -321,7 +321,13 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   let copieSauv = "";
   const picker = window.showSaveFilePicker, handleAvant = state.handle;
   window.showSaveFilePicker = async o => ({ name: o.suggestedName, getFile: async () => ({ text: async () => copieSauv }), createWritable: async () => ({ write: async c => { copieSauv = c; }, close: async () => {} }) });
-  clic("#btn-champs"); clic("#btn-sauvegarde"); await quand(() => copieSauv);
+  const demoAvant = state.data.meta.demo; delete state.data.meta.demo; delete state.data.meta.derniereSauvegarde;
+  verif("Rappel de sauvegarde : affiché sans copie", rappelSauvegarde().includes("Aucune copie"));
+  state.data.meta.derniereSauvegarde = "2020-01-01";
+  verif("Rappel de sauvegarde : affiché après 30 jours", rappelSauvegarde().includes("Dernière copie de sauvegarde il y a"));
+  clic("#btn-champs"); clic("#btn-sauvegarde"); await quand(() => copieSauv && state.data.meta.derniereSauvegarde !== "2020-01-01");
+  verif("Rappel de sauvegarde : date retenue, rappel masqué", (state.data.meta.derniereSauvegarde || "").length === 10 && state.data.meta.derniereSauvegarde > "2026" && rappelSauvegarde() === "", state.data.meta.derniereSauvegarde);
+  state.data.meta.demo = demoAvant;
   $("#dlg-champs").close(); window.showSaveFilePicker = picker;
   verif("Copie de sauvegarde chiffrée, fichier ouvert inchangé", (await decryptFile(copieSauv, "demonstration")).data.personnes.length === state.data.personnes.length && state.handle === handleAvant && state.dirty);
 
