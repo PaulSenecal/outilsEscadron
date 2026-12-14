@@ -431,6 +431,8 @@ Statuts : expiré (bad), à prévoir si moins de seuilAlerte(f) jours (warn),
 - Stats NRBC : répartition des tailles (cliquable → filtre « = valeur »), atmosphère viciée
 - Préparer une liste (v3.32) : lsMemo (en mémoire, jamais enregistré) = ligne reçue (cleLigne) → personne choisie à la main ;
   réappliqué par lancerRecherche (appliquerMemo), vidé en quittant la page (setView) et au verrouillage (viderAffichage).
+- Préparer une liste (v3.38) : case #ls-grade « Trier par grade » (personnesListe → parGrade, sinon ordre de la liste reçue) ;
+  affichage, impression, export, mail ; gardée dans la liste enregistrée (triGrade: true, absent sinon).
 - Page « Préparer une liste » : coller ou charger (xlsx/csv) une liste grade / nom / prénom,
   rapprochement automatique (ordre libre, accents/casse ignorés ; ambigu, introuvable,
   doublon signalés, correction manuelle : menu groupé par grade décroissant puis nom), choix des champs par groupe, export CSV

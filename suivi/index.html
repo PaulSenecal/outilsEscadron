@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Politique de sécurité : aucune requête réseau (sauf Google Fonts), seul le script de ce fichier peut s'exécuter
      (empreinte sha256 : après toute modification du script, lancer « node tests/csp.mjs » pour la mettre à jour). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BTDIhrBXt53fVHb0nWNhnjYsPBcizlPv2auugJDEzW4='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-06vGGEpBkIZWxr6F9g/oCAMGF3GOajQlBO/l+nxDHEg='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Suivi du personnel</title>
 <meta name="theme-color" content="#0B1629">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313233F'/%3E%3Cpath d='M32 9l18 7v13c0 12-8 21-18 26-10-5-18-14-18-26V16z' fill='none' stroke='%23C9A227' stroke-width='4'/%3E%3Ccircle cx='32' cy='27' r='6' fill='%23C9A227'/%3E%3Cpath d='M21 44c2-7 6-10 11-10s9 3 11 10' fill='%23C9A227'/%3E%3C/svg%3E">
@@ -773,6 +773,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
         <div class="toolbar no-print">
           <button type="button" class="btn btn-gold" id="ls-save">Enregistrer la liste dans le fichier</button>
           <button type="button" class="btn" id="ls-mail">Écrire à ces personnes</button>
+          <label class="check"><input type="checkbox" id="ls-grade"> Trier par grade</label>
           <div class="spacer"></div>
           <div class="dd">
           <button type="button" class="btn dd-btn" aria-haspopup="menu" aria-expanded="false">Exporter ▾</button>
@@ -2377,10 +2378,12 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const FORMAT = "suivi-personnel";
 const ITER = 600000;          // PBKDF2 (OWASP 2023). Un fichier plus ancien est relu avec ses itérations et mis à niveau au prochain enregistrement
 const SCHEMA = 9;
-const VERSION = "3.37";
+const VERSION = "3.38";
 /* Historique affiché par le bouton « Nouveautés » : à chaque évolution, incrémenter VERSION
    et ajouter une entrée EN TÊTE de cette liste. */
 const NOUVEAUTES = [
+  { v: "3.38", date: "14/12/2026", items: [
+    "Préparer une liste : case « Trier par grade » au-dessus du résultat. Cochée, la liste (affichage, impression, export Excel) va du plus haut grade au plus bas, puis par nom ; décochée, elle garde l'ordre de la liste reçue. Le choix est gardé avec la liste enregistrée."] },
   { v: "3.37", date: "14/12/2026", items: [
     "Personnel › Exporter : nouvelles options « Excel trié par grade » et « CSV trié par grade » (du plus haut grade au plus bas, puis par nom). L'export habituel reste trié par nom."] },
   { v: "3.36", date: "09/12/2026", items: [
@@ -7293,13 +7296,14 @@ const personLabel = p => `${p.v.grade || ""} ${p.v.nom || ""} ${p.v.prenom || ""
 
 function resetListe() {
   Object.assign(ls, { id: null, lignes: [], champs: new Set() });
-  $("#ls-nom").value = ""; $("#ls-texte").value = ""; $("#ls-etat").checked = false;
+  $("#ls-nom").value = ""; $("#ls-texte").value = ""; $("#ls-etat").checked = false; $("#ls-grade").checked = false;
   $("#ls-match").innerHTML = $("#ls-result").innerHTML = $("#ls-champs").innerHTML = "";
   if (state.data) renderListe();
 }
 function personnesListe() {
   const byId = new Map(toutLePersonnel().map(p => [p.id, p])), vus = new Set();
-  return ls.lignes.map(l => l.choix).filter(id => id && !vus.has(id) && vus.add(id)).map(id => byId.get(id)).filter(Boolean);
+  const P = ls.lignes.map(l => l.choix).filter(id => id && !vus.has(id) && vus.add(id)).map(id => byId.get(id)).filter(Boolean);
+  return $("#ls-grade").checked ? P.sort(parGrade) : P;   // case cochée : grade décroissant puis nom, sinon ordre de la liste reçue
 }
 function renderListe() {
   const L = [...state.data.listes].sort((a, b) => b.modifie.localeCompare(a.modifie));
@@ -7394,6 +7398,7 @@ function lancerRecherche() {
 }
 $("#ls-go").addEventListener("click", lancerRecherche);
 $("#ls-nom").addEventListener("input", () => { if (ls.lignes.length) renderLsResult(); });
+$("#ls-grade").addEventListener("change", () => { if (ls.lignes.length) renderLsResult(); });
 $("#ls-file-btn").addEventListener("click", () => $("#ls-file").click());
 $("#ls-file").addEventListener("change", async e => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
@@ -7414,7 +7419,7 @@ $("#ls-saved").addEventListener("change", e => {
   const l = state.data.listes.find(x => x.id === e.target.value); if (!l) return;
   const P = toutLePersonnel(), ids = new Set(P.map(p => p.id));
   ls.id = l.id;
-  $("#ls-nom").value = l.nom; $("#ls-texte").value = l.lignes.map(x => x.brut).join("\n"); $("#ls-etat").checked = l.etatCol === true;
+  $("#ls-nom").value = l.nom; $("#ls-texte").value = l.lignes.map(x => x.brut).join("\n"); $("#ls-etat").checked = l.etatCol === true; $("#ls-grade").checked = l.triGrade === true;
   ls.lignes = l.lignes.map(x => {
     const m = rapprocher(x.brut, P), id = ids.has(x.id) ? x.id : "";
     return Object.assign({ brut: x.brut }, m, { choix: id, etat: id ? (id === m.choix && m.etat === "ok" ? "ok" : "manuel") : m.etat === "absent" ? "absent" : "ignore" });
@@ -7427,7 +7432,8 @@ $("#ls-save").addEventListener("click", () => {
   const nom = $("#ls-nom").value.trim() || `Liste du ${new Date().toLocaleDateString("fr-FR")}`;
   $("#ls-nom").value = nom;
   const rec = { id: ls.id || uid(), nom, modifie: new Date().toISOString(),
-    lignes: ls.lignes.map(l => ({ brut: l.brut, id: l.choix || "" })), champs: [...ls.champs], etatCol: $("#ls-etat").checked };
+    lignes: ls.lignes.map(l => ({ brut: l.brut, id: l.choix || "" })), champs: [...ls.champs], etatCol: $("#ls-etat").checked,
+    ...($("#ls-grade").checked ? { triGrade: true } : {}) };
   modif(`Liste « ${nom} » enregistrée`);
   const L = state.data.listes, i = L.findIndex(x => x.id === rec.id);
   if (i >= 0) L[i] = rec; else L.push(rec);
