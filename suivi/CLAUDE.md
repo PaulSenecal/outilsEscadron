@@ -489,6 +489,8 @@ Statuts : expiré (bad), à prévoir si moins de seuilAlerte(f) jours (warn),
   Habillement ; feuilleLegende en 2e feuille pour l'export Personnel, la 1re reste réimportable). Colonne « État » en texte de la
   liste préparée décochée par défaut (enregistrée dans la liste : etatCol ; l'ancien « etat » est ignoré).
 - Export CSV brut (page Personnel) conservé, compatible Excel FR (BOM UTF-8, ;)
+- v3.37 : exports Personnel triés par nom (défaut) ou par grade (xlsxPersonnel(d, ordre) / csvPersonnel(d, ordre), ordrePersonnel,
+  parGrade : grade décroissant puis nom) ; menu Exporter : « Excel / CSV trié par grade » (exporterPersonnel), fichier « …-par-grade ».
 
 ### Style
 Identité du hub escadron : bleu marine (#13233F / #0B1629) et or (#C9A227).

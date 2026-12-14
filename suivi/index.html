@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Politique de sécurité : aucune requête réseau (sauf Google Fonts), seul le script de ce fichier peut s'exécuter
      (empreinte sha256 : après toute modification du script, lancer « node tests/csp.mjs » pour la mettre à jour). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eftfnmycXNWEKCjNCMgJp008CZJZCi+pqDT2KcbUF5s='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BTDIhrBXt53fVHb0nWNhnjYsPBcizlPv2auugJDEzW4='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Suivi du personnel</title>
 <meta name="theme-color" content="#0B1629">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313233F'/%3E%3Cpath d='M32 9l18 7v13c0 12-8 21-18 26-10-5-18-14-18-26V16z' fill='none' stroke='%23C9A227' stroke-width='4'/%3E%3Ccircle cx='32' cy='27' r='6' fill='%23C9A227'/%3E%3Cpath d='M21 44c2-7 6-10 11-10s9 3 11 10' fill='%23C9A227'/%3E%3C/svg%3E">
@@ -658,6 +658,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
           <button type="button" role="menuitem" id="btn-cartec">Mettre à jour depuis CARTEC…</button>
           <button type="button" role="menuitem" id="btn-uir">Compléter depuis le fichier UIR…</button>
           <button type="button" role="menuitem" data-clic="#btn-export">Exporter tout (Excel)</button>
+          <button type="button" role="menuitem" data-clic="#btn-export-grade">Exporter tout (Excel, par grade)</button>
           <button type="button" role="menuitem" data-clic="#btn-export-csv">Exporter tout (CSV)</button>
           <hr>
           <button type="button" role="menuitem" id="btn-archives">Archives</button>
@@ -723,7 +724,9 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
         <button type="button" class="btn dd-btn" aria-haspopup="menu" aria-expanded="false">Exporter ▾</button>
         <div class="dd-menu" role="menu" hidden>
           <button type="button" role="menuitem" id="btn-export">Excel (mis en forme)</button>
+          <button type="button" role="menuitem" id="btn-export-grade">Excel trié par grade</button>
           <button type="button" role="menuitem" id="btn-export-csv">CSV (texte brut)</button>
+          <button type="button" role="menuitem" id="btn-export-csv-grade">CSV trié par grade</button>
         </div>
       </div>
       <input type="file" id="imp-input" accept=".xlsx,.csv,text/csv" hidden>
@@ -2374,10 +2377,12 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const FORMAT = "suivi-personnel";
 const ITER = 600000;          // PBKDF2 (OWASP 2023). Un fichier plus ancien est relu avec ses itérations et mis à niveau au prochain enregistrement
 const SCHEMA = 9;
-const VERSION = "3.36";
+const VERSION = "3.37";
 /* Historique affiché par le bouton « Nouveautés » : à chaque évolution, incrémenter VERSION
    et ajouter une entrée EN TÊTE de cette liste. */
 const NOUVEAUTES = [
+  { v: "3.37", date: "14/12/2026", items: [
+    "Personnel › Exporter : nouvelles options « Excel trié par grade » et « CSV trié par grade » (du plus haut grade au plus bas, puis par nom). L'export habituel reste trié par nom."] },
   { v: "3.36", date: "09/12/2026", items: [
     "Sécurité : les polices de caractères sont désormais intégrées à l'outil. La page ne contacte plus aucun site (plus même Google Fonts) : rien ne sort de votre ordinateur."] },
   { v: "3.35", date: "09/12/2026", items: [
@@ -4763,9 +4768,12 @@ function feuilleLegende() {
 
 /* ---------- Export principal (réimportable : ligne de groupes + ligne de libellés contenant « Nom ») ---------- */
 /* Exports « Personnel » : sans les données sensibles (disponibles seulement via « Préparer une liste ») */
-function xlsxPersonnel(d) {
+/* Ordre des lignes : "nom" (défaut, alphabétique) ou "grade" (grade décroissant, puis nom ; grade inconnu en bas) */
+const parNom = (a, b) => norm(`${a.v.nom} ${a.v.prenom}`).localeCompare(norm(`${b.v.nom} ${b.v.prenom}`), "fr");
+const ordrePersonnel = (P, ordre) => [...P].sort(ordre === "grade" ? parGrade : parNom);
+function xlsxPersonnel(d, ordre) {
   const C = groupes(champsExportables(d.champs)).flatMap(([, fs]) => fs);
-  const P = [...d.personnes].sort((a, b) => norm(`${a.v.nom} ${a.v.prenom}`).localeCompare(norm(`${b.v.nom} ${b.v.prenom}`), "fr"));
+  const P = ordrePersonnel(d.personnes, ordre);
   const F = feuille("Personnel");
   titreXlsx(F, `${d.meta.titre} – suivi du personnel`, `${P.length} personnes · exporté le ${dateJour()} · version ${VERSION}`, C.length);
   enteteXlsx(F, C.map(f => ({ grp: f.groupe, label: f.label, w: largeurChamp(f, P) })));
@@ -4773,9 +4781,9 @@ function xlsxPersonnel(d) {
   F.figer = { l: 4, c: 2 };
   return classeurXlsx(C.some(aEcheance) ? [F, feuilleLegende()] : [F]);
 }
-function csvPersonnel(d) {
+function csvPersonnel(d, ordre) {
   const C = champsExportables(d.champs), lines = [C.map(f => f.groupe), C.map(f => f.label)];
-  d.personnes.forEach(p => lines.push(C.map(f => csvVal(f, valeurAffichee(p, f)))));
+  ordrePersonnel(d.personnes, ordre).forEach(p => lines.push(C.map(f => csvVal(f, valeurAffichee(p, f)))));
   return "\ufeff" + lines.map(r => r.map(csvCell).join(";")).join("\r\n");
 }
 
@@ -8095,14 +8103,16 @@ $("#form-reo").addEventListener("submit", e => {
 });
 
 /* ---------- Export CSV ---------- */
-$("#btn-export").addEventListener("click", () => {
+function exporterPersonnel(csv, ordre) {
   if (!confirm(AVERT_EXPORT)) return;
-  download(xlsxPersonnel(state.data), `suivi-${slug(state.data.meta.titre)}.xlsx`);
-});
-$("#btn-export-csv").addEventListener("click", () => {
-  if (!confirm(AVERT_EXPORT)) return;
-  download(csvPersonnel(state.data), `suivi-${slug(state.data.meta.titre)}.csv`, "text/csv;charset=utf-8");
-});
+  const nom = `suivi-${slug(state.data.meta.titre)}${ordre === "grade" ? "-par-grade" : ""}`;
+  if (csv) download(csvPersonnel(state.data, ordre), `${nom}.csv`, "text/csv;charset=utf-8");
+  else download(xlsxPersonnel(state.data, ordre), `${nom}.xlsx`);
+}
+$("#btn-export").addEventListener("click", () => exporterPersonnel(false));
+$("#btn-export-grade").addEventListener("click", () => exporterPersonnel(false, "grade"));
+$("#btn-export-csv").addEventListener("click", () => exporterPersonnel(true));
+$("#btn-export-csv-grade").addEventListener("click", () => exporterPersonnel(true, "grade"));
 </script>
 </body>
 </html>

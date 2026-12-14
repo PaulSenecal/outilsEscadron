@@ -17,7 +17,7 @@ const L = vm.runInContext(`({ state, pelotonPour, titrePeloton, idPeloton, empty
   permisEtat, defaultReglesPermis, seanceChangements, echeances, diffFiche, journaliser, JOURNAL_MAX, statFormation, statutTaux,
   statusOf, reoBlocs, groupesPeloton, defaultChamps, SCHEMA, fusionner, ITER, forceMotDePasse, controleQualite, historiquePersonne,
   seuilAlerte, isoLocal, today, lireCartec, planCartec, appliquerCartec, escadronPropose, reoBlocs, lireUIR, planUIR, appliquerUIR,
-  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS, champsTir, noteChangements, recuTir, bornerNote, fusionListe, NOTE_SEUIL, normaliserNote, pvsNoteTir, armesNote, mailPV, recuTous, aTire, docxNoteTir, unzip, tableauDocx, remplirModele, uniteDoc, dateLongue, nettoyerMoniteurs, nomMoniteur, nomSignataire, signataireAuto, chercherPersonnes })`, ctx);
+  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS, champsTir, noteChangements, recuTir, bornerNote, fusionListe, NOTE_SEUIL, normaliserNote, pvsNoteTir, armesNote, mailPV, recuTous, aTire, docxNoteTir, unzip, tableauDocx, remplirModele, uniteDoc, dateLongue, nettoyerMoniteurs, nomMoniteur, nomSignataire, signataireAuto, chercherPersonnes, champsExportables, GRADES })`, ctx);
 
 let ok = 0, ko = 0;
 /* Fichier au format 1 (ancien) : données chiffrées directement par la clé dérivée du mot de passe */
@@ -84,6 +84,17 @@ await test("Export CSV → import : données identiques", async () => {
   const r = L.computeImport(imp, L.state.data.champs);
   egal(r.warnings.length, 0, "avertissements"); L.applyImport(r);
   egal(L.state.data.personnes.map(p => fiche(p.v)).sort(), d.personnes.map(p => fiche(p.v)).sort());
+});
+
+await test("Export trié par grade : grade décroissant, puis nom", async () => {
+  const d = demo(), csv = L.csvPersonnel(d, "grade");
+  const lignes = csv.replace(/^\ufeff/, "").split("\r\n").slice(2).map(l => l.split(";"));
+  const iG = L.champsExportables(d.champs).findIndex(f => f.id === "grade");
+  const rangs = lignes.map(l => L.GRADES.indexOf(l[iG].replace(/^"|"$/g, "")));
+  vrai(rangs.every((r, i) => !i || r <= rangs[i - 1] || rangs[i - 1] === -1 && r === -1), "grades dans l'ordre décroissant");
+  egal(lignes.length, d.personnes.length, "nombre de lignes");
+  const grid = await L.readXlsx(await buffer(L.xlsxPersonnel(d, "grade")));
+  vrai(grid.length >= d.personnes.length + 3, "Excel par grade lisible");
 });
 
 await test("Import d'un tableau type escadron (2 lignes d'en-tête, NEANT, oui, ?)", () => {
