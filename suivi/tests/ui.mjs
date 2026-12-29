@@ -39,6 +39,8 @@ crypto.subtle.generateKey = async (alg, ...r) => alg.name === "RSA-OAEP" ? (pair
   state.data.meta.verrouMinutes = 0;
   verif("Démo ouverte", state.data && state.data.meta.demo && !$("#demo-badge").hidden, state.data?.personnes.length);
   verif("Accueil par défaut", !$("#view-accueil").hidden && document.querySelectorAll("#accueil .kpi").length === 4 && $("#page-titre").textContent === "Accueil");
+  verif("Accueil : prochains anniversaires", !!$("#anniv [data-fiche]"));
+  $("#anniv [data-fiche]").click(); verif("Anniversaire : un clic ouvre la fiche", $("#dlg-person").open); $("#dlg-person").close();
   const vues = ["accueil", "perso", "todo", "liste", "reo", "nrbc", "cati", "habillement", "permis", "stats", "tir"];
   for (const v of vues) { setView(v); await attendre(50); }
   verif("Tous les onglets s'affichent", erreurs.length === 0, erreurs.join(" | "));

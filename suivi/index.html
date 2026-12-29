@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Politique de sécurité : aucune requête réseau (sauf Google Fonts), seul le script de ce fichier peut s'exécuter
      (empreinte sha256 : après toute modification du script, lancer « node tests/csp.mjs » pour la mettre à jour). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-06vGGEpBkIZWxr6F9g/oCAMGF3GOajQlBO/l+nxDHEg='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8kHM5CGNNMJZcB4mtADxcSRQDWxJ2ZxNiPQa2G/kWr4='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Suivi du personnel</title>
 <meta name="theme-color" content="#0B1629">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313233F'/%3E%3Cpath d='M32 9l18 7v13c0 12-8 21-18 26-10-5-18-14-18-26V16z' fill='none' stroke='%23C9A227' stroke-width='4'/%3E%3Ccircle cx='32' cy='27' r='6' fill='%23C9A227'/%3E%3Cpath d='M21 44c2-7 6-10 11-10s9 3 11 10' fill='%23C9A227'/%3E%3C/svg%3E">
@@ -238,6 +238,13 @@ a{color:var(--navy)}
 .st-tbl tr.lien{cursor:pointer} .st-tbl tr.lien:hover td{background:rgba(201,162,39,.12)}
 .kpi.lien{cursor:pointer} .kpi.lien:hover{box-shadow:0 0 0 2px var(--navy) inset}
 #accueil-situation{margin-top:22px}
+.anniv{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.anniv > b{font-family:"Barlow Condensed",sans-serif;font-size:16px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}
+.anniv-l{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 300px}
+.anniv-l button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink);font:inherit;font-size:13.5px}
+.anniv-l button:hover,.anniv-l button:focus-visible{box-shadow:0 0 0 2px var(--navy) inset;outline:none}
+.anniv-l button.auj{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:600}
+.anniv-l small{color:var(--muted)} .anniv-l .auj small{color:var(--navy)}
 
 main{padding:20px;max-width:1600px;width:100%;margin:0 auto}
 @media (max-width:900px){
@@ -2378,10 +2385,12 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const FORMAT = "suivi-personnel";
 const ITER = 600000;          // PBKDF2 (OWASP 2023). Un fichier plus ancien est relu avec ses itérations et mis à niveau au prochain enregistrement
 const SCHEMA = 9;
-const VERSION = "3.38";
+const VERSION = "3.39";
 /* Historique affiché par le bouton « Nouveautés » : à chaque évolution, incrémenter VERSION
    et ajouter une entrée EN TÊTE de cette liste. */
 const NOUVEAUTES = [
+  { v: "3.39", date: "29/12/2026", items: [
+    "Accueil : un encadré « 🎂 Prochains anniversaires » en haut de la page montre les anniversaires du jour (en doré) et ceux des 30 prochains jours, avec l'âge. Un clic ouvre la fiche. Il faut que la date de naissance soit renseignée dans la fiche. Les chefs de peloton ne voient que leur peloton."] },
   { v: "3.38", date: "14/12/2026", items: [
     "Préparer une liste : case « Trier par grade » au-dessus du résultat. Cochée, la liste (affichage, impression, export Excel) va du plus haut grade au plus bas, puis par nom ; décochée, elle garde l'ordre de la liste reçue. Le choix est gardé avec la liste enregistrée."] },
   { v: "3.37", date: "14/12/2026", items: [
@@ -2707,6 +2716,21 @@ function addMonths(iso, n) {
   return r;
 }
 function fmtStamp(s) { const d = new Date(s); return `${d.toLocaleDateString("fr-FR")} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`; }
+/* Prochains anniversaires (champ « naissance ») : [{ p, date (Date du prochain), jours (0 = aujourd'hui), age }], du plus proche
+   au plus lointain, dans les `jours` jours. Né un 29 février : fêté le 28 février les années non bissextiles. */
+function prochainsAnniversaires(P, ref = today(), jours = 30) {
+  const r = [];
+  P.forEach(p => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.v.naissance || ""); if (!m) return;
+    const [y, mo, d] = [+m[1], +m[2], +m[3]];
+    const le = an => { const der = new Date(an, mo, 0).getDate(); return new Date(an, mo - 1, Math.min(d, der)); };
+    let an = ref.getFullYear(), dt = le(an);
+    if (dt < ref) dt = le(++an);
+    const j = Math.round((dt - ref) / 864e5);
+    if (j <= jours && an > y) r.push({ p, date: dt, jours: j, age: an - y });
+  });
+  return r.sort((a, b) => a.jours - b.jours || (a.p.v.nom || "").localeCompare(b.p.v.nom || ""));
+}
 function fmtIso(iso) { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; }
 function toIso(y, m, d) {
   if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1) return null;
@@ -4544,6 +4568,7 @@ const isoLocal = t => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2,
 function donneesDemo(titre = "Unité de démonstration") {
   const r = prng(20261007), pick = a => a[Math.floor(r() * a.length)], proba = x => r() < x;
   const r2 = prng(20261025);   // entrée en service : tirage à part, pour ne pas changer le reste de la démo
+  const r4 = prng(20261229);   // date de naissance (anniversaires de l'accueil) : tirage à part aussi
   const d = emptyData(titre); d.meta.demo = true;
   const ilYa = mois => { const t = today(); t.setDate(t.getDate() - Math.floor(mois * 30.4)); return isoLocal(t); };
   const vus = new Set();
@@ -4566,6 +4591,7 @@ function donneesDemo(titre = "Unité de démonstration") {
     if (civil) { permis("p4", 0.4); permis("vt4", 0.3); permis("masstech", 0.3); permis("pl", 0.12); permis("vbl", 0.08); }
     if (v.pl) { permis("superpl", 0.25); permis("tc", 0.15); }
     if (proba(0.01)) v.masstech = "?";
+    if (r4() < 0.95) v.naissance = ilYa(12 * (19 + r4() * 32) + r4() * 12);
     if (r2() < 0.9) v.entree = ilYa(["CHA", "2CL", "1CL"].includes(grade) ? 3 + r2() * 30 : 24 + r2() * 200);
     return { id: uid(), v: clean(v) };
   };
@@ -7839,6 +7865,18 @@ function rappelSauvegarde() {
     Rangez-en une dans le dossier « Sauvegardes » du Drive, où les chefs de peloton ne peuvent pas écrire.</p>
     <button type="button" class="btn" data-clic="#btn-sauvegarde">Faire une copie de sauvegarde…</button></div>`;
 }
+/* Encadré « Anniversaires » en tête de l'accueil : aujourd'hui puis les ANNIV_JOURS jours suivants (ANNIV_MAX au plus) */
+const ANNIV_JOURS = 30, ANNIV_MAX = 6;
+function encartAnniversaires() {
+  if (!champById("naissance")) return "";
+  const A = prochainsAnniversaires(state.data.personnes, today(), ANNIV_JOURS);
+  if (!A.length) return "";
+  const quand = x => x.jours === 0 ? "aujourd'hui" : x.jours === 1 ? "demain" : `le ${x.date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long" })}`;
+  const vus = A.filter((x, i) => x.jours === 0 || i < ANNIV_MAX), reste = A.length - vus.length;
+  return `<div class="anniv" id="anniv"><b>🎂 ${A[0].jours === 0 ? "Anniversaire" + (vus.filter(x => !x.jours).length > 1 ? "s" : "") + " aujourd'hui" : "Prochains anniversaires"}</b><div class="anniv-l">${
+    vus.map(x => `<button type="button" class="${x.jours ? "" : "auj"}" data-fiche="${esc(x.p.id)}" title="${esc(fmtIso(x.p.v.naissance))}">${esc([x.p.v.grade, (x.p.v.nom || "").toUpperCase(), x.p.v.prenom].filter(Boolean).join(" "))}
+      <small>${x.age} ans · ${quand(x)}</small></button>`).join("")}${reste > 0 ? `<small class="hint">+ ${reste} d'ici ${ANNIV_JOURS} jours</small>` : ""}</div></div>`;
+}
 function renderAccueil() {
   const P = state.data.personnes, S = suivis(), d = seuilsTexte();
   $("#accueil-situation").hidden = !P.length;
@@ -7877,10 +7915,11 @@ function renderAccueil() {
         return `<tr><td>${esc(e || "Sans escadron")}${pl ? " · " + esc(pl) : ""}</td><td class="${b.exp ? "t-bad" : "t-none"}">${b.exp}</td><td class="${b.bientot ? "t-warn" : "t-none"}">${b.bientot}</td>
           <td><button type="button" class="btn" data-todo="${esc(k)}">Voir</button></td></tr>`; }).join("")}</tbody></table></div>`
       : `<p style="margin:0">Rien à faire : toutes les dates sont à jour. 👍</p>`}</section>`;
-  $("#accueil").innerHTML = rappelSauvegarde() + kpis + `<div class="acc-cols">${actions}${todo}</div>`;
+  $("#accueil").innerHTML = rappelSauvegarde() + encartAnniversaires() + kpis + `<div class="acc-cols">${actions}${todo}</div>`;
 }
 $("#accueil").addEventListener("click", e => {
   const a = e.target.closest("[data-aller]"); if (a) return setView(a.dataset.aller);
+  const f = e.target.closest("[data-fiche]"); if (f) return openPerson(f.dataset.fiche);
   const t = e.target.closest("[data-todo]");
   if (t) { const [esc_, pel] = t.dataset.todo.split("|"); tdEsc = esc_; tdPel = pel; setView("todo"); }
 });

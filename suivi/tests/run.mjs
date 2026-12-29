@@ -17,7 +17,7 @@ const L = vm.runInContext(`({ state, pelotonPour, titrePeloton, idPeloton, empty
   permisEtat, defaultReglesPermis, seanceChangements, echeances, diffFiche, journaliser, JOURNAL_MAX, statFormation, statutTaux,
   statusOf, reoBlocs, groupesPeloton, defaultChamps, SCHEMA, fusionner, ITER, forceMotDePasse, controleQualite, historiquePersonne,
   seuilAlerte, isoLocal, today, lireCartec, planCartec, appliquerCartec, escadronPropose, reoBlocs, lireUIR, planUIR, appliquerUIR,
-  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS, champsTir, noteChangements, recuTir, bornerNote, fusionListe, NOTE_SEUIL, normaliserNote, pvsNoteTir, armesNote, mailPV, recuTous, aTire, docxNoteTir, unzip, tableauDocx, remplirModele, uniteDoc, dateLongue, nettoyerMoniteurs, nomMoniteur, nomSignataire, signataireAuto, chercherPersonnes, champsExportables, GRADES })`, ctx);
+  duree, aEcheance, clesNeuves, creerSecours, toB64, creerAcces, decouper, assembler, empreinte, dernierTirDe, majDernierTir, statFGE, addMonths, lireNouveaux, creerNouveaux, releve, avecReleve, cumulReleve, tauxReleve, RELEVES_MAX, reparerTel, telsReparables, parseCell, lireUIR, categorie, annuaire, creerCompte, compteDuMdp, enveloppeRsa, fromB64, joursPeriode, appliquerJours, compterJours, anneesJours, plusJours, fusionJours, TYPES_JOURS, champsTir, noteChangements, recuTir, bornerNote, fusionListe, NOTE_SEUIL, normaliserNote, pvsNoteTir, armesNote, mailPV, recuTous, aTire, docxNoteTir, unzip, tableauDocx, remplirModele, uniteDoc, dateLongue, nettoyerMoniteurs, nomMoniteur, nomSignataire, signataireAuto, chercherPersonnes, champsExportables, GRADES, prochainsAnniversaires })`, ctx);
 
 let ok = 0, ko = 0;
 /* Fichier au format 1 (ancien) : données chiffrées directement par la clé dérivée du mot de passe */
@@ -63,8 +63,14 @@ await test("Chiffrement : aller-retour et mauvais mot de passe", async () => {
   vrai(!fichier.includes(d.personnes[0].v.nom), "aucun nom en clair dans le fichier chiffré");
 });
 
+/* Les champs sensibles (date de naissance…) ne sortent jamais dans les exports : retirés avant de comparer */
+function sansSensibles(d) {
+  const S = d.champs.filter(f => f.sensible).map(f => f.id);
+  d.personnes.forEach(p => S.forEach(id => delete p.v[id]));
+  return d;
+}
 await test("Export Excel → import : données identiques", async () => {
-  const d = demo(), ref = new Map(d.personnes.map(p => [L.personKey(p.v), JSON.stringify(Object.entries(p.v).sort())]));
+  const d = sansSensibles(demo()), ref = new Map(d.personnes.map(p => [L.personKey(p.v), JSON.stringify(Object.entries(p.v).sort())]));
   const grid = await L.readXlsx(await buffer(L.xlsxPersonnel(d)));
   L.state.data = L.emptyData("vide");
   const imp = L.planImport(grid, L.state.data.champs);
@@ -78,7 +84,7 @@ await test("Export Excel → import : données identiques", async () => {
 });
 
 await test("Export CSV → import : données identiques", async () => {
-  const d = demo(), csv = L.csvPersonnel(d);
+  const d = sansSensibles(demo()), csv = L.csvPersonnel(d);
   L.state.data = L.emptyData("vide");
   const imp = L.planImport(L.parseCsv(L.decodeText(new TextEncoder().encode(csv).buffer)), L.state.data.champs);
   const r = L.computeImport(imp, L.state.data.champs);
@@ -1038,6 +1044,16 @@ await test("Compte moniteur de tir : tout le fichier en lecture, peut enregistre
   egal([adm.via, adm.data.notesTir.map(n => n.id)], ["principal", ["n1"]]);
   vrai(!(await L.decryptFile(parMon, "chef-du-peloton-1")).data.notesTir, "les chefs ne reçoivent pas les notes de tir");
   Object.assign(L.state, sauve);
+});
+
+await test("Prochains anniversaires", async () => {
+  const P = [["a", "1990-12-29"], ["b", "1985-01-05"], ["c", "2000-02-29"], ["d", "1999-12-28"], ["e", ""], ["f", "2026-12-30"], ["g", "1995-03-10"]]
+    .map(([id, n]) => ({ id, v: n ? { nom: id, naissance: n } : { nom: id } }));
+  const r = L.prochainsAnniversaires(P, new Date(2026, 11, 29), 30);
+  egal(r.map(x => [x.p.id, x.jours, x.age]), [["a", 0, 36], ["b", 7, 42]], "hier, sans date, né dans l'avenir, trop loin : écartés");
+  const f = L.prochainsAnniversaires(P, new Date(2027, 1, 20), 10);
+  egal(f.map(x => [x.p.id, x.date.getDate(), x.date.getMonth()]), [["c", 28, 1]], "29 février fêté le 28 en année non bissextile");
+  egal(L.prochainsAnniversaires(P, new Date(2028, 1, 29), 0).map(x => x.p.id), ["c"], "et le 29 en année bissextile");
 });
 
 console.log(`\n${ok} réussi(s), ${ko} échoué(s)`);

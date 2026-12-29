@@ -356,6 +356,10 @@ Statuts : expiré (bad), à prévoir si moins de seuilAlerte(f) jours (warn),
   parseCell (import Excel / CSV), lireUIR et lireFiche ; memeValeur compare après réparation. Qualité : détail « → … (réparable) »
   et bouton #qu-tels « Réparer N numéros » (telsReparables : fiches + archives, un seul modif(), journal sans les valeurs).
 - Fiche : section repliable « Historique » (entrées du journal de la personne).
+- Anniversaires (v3.39) : encartAnniversaires() en tête de l'accueil (#anniv, après rappelSauvegarde) ; logique pure
+  prochainsAnniversaires(P, ref, jours) (champ naissance, 29 février → 28 les années non bissextiles, âge atteint) ; aujourd'hui en
+  doré + ANNIV_JOURS = 30 jours, ANNIV_MAX = 6 affichés ; clic = fiche (data-fiche). Chef : son peloton seulement (state.data.personnes).
+  Démo : naissance tirée par un prng à part (r4). naissance est sensible : les tests d'aller-retour d'export la retirent (sansSensibles).
 - Page « Jours d'activité » (v3.32, ORGANISATION, #view-jours) — logique pure : joursPeriode (≤ JOURS_MAX = 366), plusJours,
   appliquerJours(P, dates, type | "" = effacer), compterJours(p, année) (total, parType, parMois), anneesJours, fusionJours.
   Frise : une ligne par personne (groupées escadron · peloton, parGrade), JOUR_PX = 8 px par jour, fond par mois (.jo-mois),
